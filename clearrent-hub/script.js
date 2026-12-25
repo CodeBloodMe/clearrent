@@ -166,7 +166,7 @@ export class ClearRentApp {
     const cnt = document.getElementById("peer-count");
     if (cnt) {
       const live = Object.values(ClearRentApp.state.peerStatus).filter((v) => v === "live").length;
-      cnt.textContent = `${live} / 3`;
+      cnt.textContent = `${live} / 3 desks`;
     }
   }
 
@@ -345,11 +345,11 @@ export class ClearRentApp {
     const breakdown = document.getElementById("redaction-breakdown");
     const injWarn = document.getElementById("injection-warning");
     if (!ClearRentApp.state.rawLease.trim()) {
-      preview.innerHTML = `<span class="text-on-surface-variant">Paste or upload your real lease on the left to preview live PII redaction here. Zero data is pre-filled or sent.</span>`;
-      if (sz) sz.textContent = "Payload: 0.0 KB";
+      preview.innerHTML = `<span class="text-on-surface-variant">Paste or upload a lease on the left to see private details hidden in real time.</span>`;
+      if (sz) sz.textContent = "0.0 KB";
       if (breakdown) breakdown.innerHTML = "";
       if (injWarn) injWarn.classList.add("hidden");
-      badge.className = "inline-flex items-center gap-1.5 bg-surface-container border border-outline-variant text-on-surface-variant rounded-md px-2.5 py-1 text-xs font-semibold";
+      badge.className = "text-xs font-medium text-on-surface-variant";
       badge.textContent = "Waiting for lease";
       return;
     }
@@ -390,13 +390,13 @@ export class ClearRentApp {
     });
     preview.innerHTML = html;
     const kb = (new Blob([scrubbed.redactedText]).size / 1024).toFixed(1);
-    if (sz) sz.textContent = `Payload: ${kb} KB`;
+    if (sz) sz.textContent = `${kb} KB`;
     if (leak.clean) {
-      badge.className = "inline-flex items-center gap-1.5 bg-primary-fixed border border-primary-fixed-dim text-on-primary-fixed rounded-md px-2.5 py-1 text-xs font-semibold";
-      badge.innerHTML = `<span class="material-symbols-outlined text-[14px]">check_circle</span><span>${scrubbed.totalRedactions} PII items stripped · Safe to send</span>`;
+      badge.className = "text-xs font-medium text-surface-tint";
+      badge.textContent = `${scrubbed.totalRedactions} hidden · Ready`;
     } else {
-      badge.className = "inline-flex items-center gap-1.5 bg-error-container border border-error text-on-error-container rounded-md px-2.5 py-1 text-xs font-semibold";
-      badge.textContent = `Leak detected: ${leak.leaks.join(", ")}`;
+      badge.className = "text-xs font-medium text-error";
+      badge.textContent = `Leak: ${leak.leaks.join(", ")}`;
     }
   }
 
@@ -411,44 +411,47 @@ export class ClearRentApp {
 
     const lawEl = document.getElementById("v-law");
     lawEl.textContent = law.failCount > 0 ? `${law.failCount} Red Flag${law.failCount > 1 ? "s" : ""}` : law.warnCount > 0 ? `${law.warnCount} Caution${law.warnCount > 1 ? "s" : ""}` : "Clear";
-    lawEl.className = "font-serif text-[26px] leading-tight mt-1 " + (law.failCount > 0 ? "text-error" : law.warnCount > 0 ? "text-secondary" : "text-primary");
-    document.getElementById("v-law-sub").textContent = `${law.jurisdictionLabel} · ${law.findings.length} checks run`;
+    lawEl.className = "font-serif text-[32px] leading-tight " + (law.failCount > 0 ? "text-error" : law.warnCount > 0 ? "text-secondary" : "text-primary");
+    document.getElementById("v-law-sub").textContent = `${law.jurisdictionLabel} · ${law.findings.length} checks`;
     document.getElementById("v-law-meta").textContent = `${law.failCount} FAIL · ${law.warnCount} WARN`;
 
     const aqiVal = haz.air?.usAqi;
-    document.getElementById("v-haz").textContent = haz.air?.available ? `AQI ${aqiVal} · ${haz.air.band}` : "AQI unavailable";
-    document.getElementById("v-haz-sub").textContent = `PM2.5 ${haz.air?.pm25 ?? "—"} µg/m³ · ${haz.seismic?.countPastYearM25Plus ?? "—"} quakes/yr · Peak ${haz.weather?.peakHighC ?? "—"}°C`;
+    document.getElementById("v-haz").textContent = haz.air?.available ? `AQI ${aqiVal} · ${haz.air.band}` : "Unavailable";
+    document.getElementById("v-haz-sub").textContent = `${haz.seismic?.countPastYearM25Plus ?? "—"} quakes/yr · Peak ${haz.weather?.peakHighC ?? "—"}°C`;
     document.getElementById("v-aqi-ratio").textContent = aqiVal != null ? `${aqiVal} / 500` : "—";
     document.getElementById("v-aqi-bar").style.width = aqiVal != null ? `${Math.min(100, Math.max(4, Math.round((aqiVal / 300) * 100)))}%` : "0%";
 
-    document.getElementById("v-walk").textContent = walk.available ? `${walk.walkScore} / 100 · ${walk.band}` : "Rate-limited";
+    document.getElementById("v-walk").textContent = walk.available ? `${walk.walkScore} / 100` : "Busy";
     document.getElementById("v-walk-sub").textContent = walk.available
-      ? `${walk.counts.transit} transit · ${walk.counts.grocery} groceries · ${walk.counts.parks} parks within 800m`
-      : "Overpass busy — retry shortly (no counts invented)";
+      ? `${walk.band} · ${walk.counts.transit} transit, ${walk.counts.grocery} grocers`
+      : "Overpass rate-limited — retry later";
 
-    document.getElementById("findings-count-chip").textContent = `${law.findings.length} Clauses Audited`;
+    document.getElementById("findings-count-chip").textContent = `(${law.findings.length})`;
 
     const fBox = document.getElementById("findings-list");
     fBox.innerHTML = law.findings.map((f) => {
-      const pill =
-        f.severity === "fail" ? "bg-error text-white" :
-        f.severity === "warn" ? "bg-secondary text-white" :
-        "bg-primary-container text-white";
-      const bar =
-        f.severity === "fail" ? "border-error" :
-        f.severity === "warn" ? "border-secondary" :
-        "border-surface-tint";
+      const dotClr =
+        f.severity === "fail" ? "bg-error" :
+        f.severity === "warn" ? "bg-secondary" :
+        "bg-surface-tint";
+      const labelTxt =
+        f.severity === "fail" ? "Issue" :
+        f.severity === "warn" ? "Caution" :
+        "OK";
       return `
-        <article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 space-y-2.5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
+        <article class="py-5 space-y-2">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
             <div class="flex items-center gap-2.5">
-              <span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded ${pill}">${esc(f.severity)}</span>
-              <h3 class="text-[15px] font-semibold text-primary">${esc(f.title)}</h3>
+              <span class="w-2.5 h-2.5 rounded-full ${dotClr} shrink-0" title="${esc(labelTxt)}"></span>
+              <h3 class="text-[16px] font-semibold text-primary">${esc(f.title)}</h3>
             </div>
-            <a href="${esc(f.sourceUrl)}" target="_blank" rel="noopener" class="font-mono text-[11px] bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 text-primary hover:bg-surface-container">${esc(f.citation)} ↗</a>
+            <a href="${esc(f.sourceUrl)}" target="_blank" rel="noopener" class="text-xs text-on-surface-variant underline hover:text-primary shrink-0">${esc(f.citation)} ↗</a>
           </div>
-          <p class="text-[13px] text-on-surface-variant">${esc(f.detail)}</p>
-          <blockquote class="border-l-2 ${bar} bg-surface-container-low px-3.5 py-2 rounded-r text-xs font-mono text-on-surface leading-relaxed">“${esc(f.quote)}”</blockquote>
+          <p class="text-[14px] text-on-surface-variant pl-5 leading-relaxed">${esc(f.detail)}</p>
+          <details class="pl-5 pt-1">
+            <summary class="text-xs font-medium text-primary hover:underline inline-block">Read official law quote</summary>
+            <blockquote class="mt-2 border-l-2 border-brass pl-3.5 text-[13px] text-on-surface-variant italic leading-relaxed">“${esc(f.quote)}”</blockquote>
+          </details>
         </article>`;
     }).join("");
 
@@ -659,7 +662,7 @@ export class ClearRentApp {
       vSavings.textContent = overcharges.total > 0
         ? formatMoney(overcharges.total, overcharges.currency)
         : formatMoney(0, overcharges.currency);
-      vSavings.className = "font-serif text-[26px] leading-tight tabular-nums " + (overcharges.total > 0 ? "text-surface-tint" : "text-primary");
+      vSavings.className = "font-serif text-[32px] leading-tight tabular-nums " + (overcharges.total > 0 ? "text-surface-tint" : "text-primary");
     }
     if (vSavingsSub) {
       vSavingsSub.textContent = overcharges.total > 0
@@ -696,29 +699,26 @@ export class ClearRentApp {
     // Redlines
     const rlCount = document.getElementById("redlines-count");
     const rlBox = document.getElementById("redlines-list");
-    if (rlCount) rlCount.textContent = `${redlines.length} suggestion${redlines.length === 1 ? "" : "s"}`;
+    if (rlCount) rlCount.textContent = `${redlines.length}`;
     if (rlBox) {
       rlBox.innerHTML = redlines.length === 0
-        ? `<div class="text-xs text-on-surface-variant">No clause revisions needed.</div>`
+        ? `<div class="text-sm text-on-surface-variant">No clause revisions needed.</div>`
         : redlines.map((rl) => `
-          <div class="border border-outline-variant bg-surface-container-low rounded-lg p-3 space-y-1.5 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <strong class="text-primary">${esc(rl.action)}: ${esc(rl.title)}</strong>
-              <a href="${esc(rl.sourceUrl)}" target="_blank" rel="noopener" class="font-mono text-[10.5px] underline text-on-surface-variant hover:text-primary">${esc(rl.citation)} ↗</a>
-            </div>
-            <div class="bg-white border-l-2 border-surface-tint rounded-r px-3 py-1.5 font-mono text-[11.5px] text-on-surface">${esc(rl.suggested)}</div>
+          <div class="border-l-2 border-surface-tint pl-3.5 py-1 space-y-1 text-[13px]">
+            <div class="font-medium text-primary">${esc(rl.action)}: ${esc(rl.title)}</div>
+            <p class="text-xs text-on-surface-variant leading-relaxed">${esc(rl.suggested)}</p>
           </div>`).join("");
     }
 
     // Move-in checklist
     const clCount = document.getElementById("checklist-count");
     const clBox = document.getElementById("checklist-items");
-    if (clCount) clCount.textContent = `${checklist.length} items`;
+    if (clCount) clCount.textContent = `${checklist.length}`;
     if (clBox) {
       clBox.innerHTML = checklist.map((c) => `
-        <label class="flex items-start gap-2.5 text-xs text-on-surface cursor-pointer p-2 rounded-lg hover:bg-surface-container-low">
+        <label class="flex items-start gap-2.5 text-[13px] text-on-surface cursor-pointer py-1">
           <input type="checkbox" class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
-          <span><span class="font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant mr-1.5">${esc(c.group)}</span>${esc(c.text)}</span>
+          <span class="leading-snug">${esc(c.text)}</span>
         </label>`).join("");
     }
   }
@@ -915,12 +915,31 @@ export class ClearRentApp {
         const t = btn.getAttribute("data-tab");
         document.querySelectorAll(".nav-item").forEach((b) => {
           const active = b === btn;
-          b.classList.toggle("bg-white", active);
+          b.classList.toggle("font-semibold", active);
+          b.classList.toggle("font-medium", !active);
           b.classList.toggle("text-primary", active);
-          b.classList.toggle("shadow-sm", active);
+          b.classList.toggle("border-primary", active);
           b.classList.toggle("text-on-surface-variant", !active);
+          b.classList.toggle("border-transparent", !active);
         });
         document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + t));
+      });
+    });
+
+    // Calm sub-tabs inside Results (Issues Found / Fix & Email / Neighborhood & Proof)
+    document.querySelectorAll(".res-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rt = btn.getAttribute("data-res-tab");
+        document.querySelectorAll(".res-tab").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("font-semibold", active);
+          b.classList.toggle("font-medium", !active);
+          b.classList.toggle("text-primary", active);
+          b.classList.toggle("border-primary", active);
+          b.classList.toggle("text-on-surface-variant", !active);
+          b.classList.toggle("border-transparent", !active);
+        });
+        document.querySelectorAll(".res-pane").forEach((p) => p.classList.toggle("active", p.id === "res-pane-" + rt));
       });
     });
 
