@@ -72,6 +72,44 @@ const PEERS = IS_LOCAL ? {
   },
 };
 
+const CITIES_BY_JURISDICTION = {
+  "US-CA": [
+    "Mission District, San Francisco, CA",
+    "San Francisco, CA",
+    "Los Angeles, CA",
+    "San Diego, CA",
+    "San Jose, CA",
+    "Oakland, CA",
+    "Sacramento, CA",
+  ],
+  "US-NY": [
+    "Astoria, Queens, New York, NY",
+    "Manhattan, New York, NY",
+    "Brooklyn, New York, NY",
+    "Buffalo, NY",
+    "Albany, NY",
+    "Rochester, NY",
+  ],
+  "US-MA": ["Boston, MA", "Cambridge, MA", "Somerville, MA", "Worcester, MA", "Springfield, MA"],
+  "US-NJ": ["Jersey City, NJ", "Hoboken, NJ", "Newark, NJ", "Princeton, NJ", "Trenton, NJ"],
+  "US-IL": ["Chicago, IL", "Evanston, IL", "Naperville, IL", "Springfield, IL", "Aurora, IL"],
+  "US-FL": ["Miami, FL", "Orlando, FL", "Tampa, FL", "Jacksonville, FL", "Fort Lauderdale, FL"],
+  "US-CO": ["Denver, CO", "Boulder, CO", "Colorado Springs, CO", "Fort Collins, CO", "Aurora, CO"],
+  "US-TX": ["Austin, TX", "Dallas, TX", "Houston, TX", "San Antonio, TX", "Fort Worth, TX"],
+  "US-WA": ["Seattle, WA", "Bellevue, WA", "Tacoma, WA", "Spokane, WA", "Olympia, WA"],
+  "GB-ENG": [
+    "Camden Town, London, UK",
+    "London, UK",
+    "Manchester, UK",
+    "Birmingham, UK",
+    "Bristol, UK",
+    "Leeds, UK",
+    "Oxford, UK",
+  ],
+  "CA-ON": ["Toronto, ON", "Ottawa, ON", "Mississauga, ON", "Hamilton, ON", "Waterloo, ON"],
+  "AU-NSW": ["Sydney, NSW", "Newcastle, NSW", "Wollongong, NSW", "Parramatta, NSW", "Byron Bay, NSW"],
+};
+
 const SAMPLE_LEASES = {
   "US-CA": {
     area: "Mission District, San Francisco, CA",
@@ -723,6 +761,33 @@ export class ClearRentApp {
     }
   }
 
+  static populateCityDropdown(jur, preferredArea = null) {
+    const sel = document.getElementById("in-city-select");
+    const customInput = document.getElementById("in-area");
+    if (!sel || !customInput) return;
+    const cities = CITIES_BY_JURISDICTION[jur] || [];
+    sel.innerHTML =
+      cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("") +
+      `<option value="__other__">Other city…</option>`;
+    const target = preferredArea != null ? preferredArea : (cities[0] || "");
+    if (cities.includes(target)) {
+      sel.value = target;
+      customInput.value = target;
+      customInput.classList.add("hidden");
+      ClearRentApp.state.area = target;
+    } else if (target) {
+      sel.value = "__other__";
+      customInput.value = target;
+      customInput.classList.remove("hidden");
+      ClearRentApp.state.area = target;
+    } else {
+      sel.value = cities[0] || "__other__";
+      customInput.value = cities[0] || "";
+      customInput.classList.toggle("hidden", Boolean(cities[0]));
+      ClearRentApp.state.area = cities[0] || "";
+    }
+  }
+
   static loadSample(jur, activeBtnId) {
     const s = SAMPLE_LEASES[jur] || SAMPLE_LEASES["US-CA"];
     ClearRentApp.state.jurisdiction = jur;
@@ -731,7 +796,7 @@ export class ClearRentApp {
     ClearRentApp.state.tenantName = s.tenantName;
     ClearRentApp.state.rawLease = s.text;
     document.getElementById("in-jur").value = jur;
-    document.getElementById("in-area").value = s.area;
+    ClearRentApp.populateCityDropdown(jur, s.area);
     document.getElementById("in-rent").value = s.rent;
     document.getElementById("in-name").value = s.tenantName;
     document.getElementById("in-lease").value = s.text;
@@ -957,7 +1022,28 @@ export class ClearRentApp {
     });
     document.getElementById("in-jur").addEventListener("change", (e) => {
       ClearRentApp.state.jurisdiction = e.target.value;
+      ClearRentApp.populateCityDropdown(e.target.value);
+      ClearRentApp.renderChatContext();
     });
+    document.getElementById("in-city-select")?.addEventListener("change", (e) => {
+      const customInput = document.getElementById("in-area");
+      if (e.target.value === "__other__") {
+        if (customInput) {
+          customInput.value = "";
+          customInput.classList.remove("hidden");
+          customInput.focus();
+        }
+        ClearRentApp.state.area = "";
+      } else {
+        if (customInput) {
+          customInput.value = e.target.value;
+          customInput.classList.add("hidden");
+        }
+        ClearRentApp.state.area = e.target.value;
+      }
+      ClearRentApp.renderChatContext();
+    });
+    ClearRentApp.populateCityDropdown(ClearRentApp.state.jurisdiction);
 
     document.getElementById("btn-sample-ca").addEventListener("click", () => ClearRentApp.loadSample("US-CA", "btn-sample-ca"));
     document.getElementById("btn-sample-ny").addEventListener("click", () => ClearRentApp.loadSample("US-NY", "btn-sample-ny"));
