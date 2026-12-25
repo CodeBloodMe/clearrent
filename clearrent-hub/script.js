@@ -770,7 +770,7 @@ export class ClearRentApp {
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>")
       .replace(/`([^`]+)`/g, '<code class="font-mono text-[11px] bg-surface-container px-1 py-0.5 rounded border border-outline-variant">$1</code>')
-      .replace(/^> (.+)$/gm, '<span class="block border-l-2 border-brass pl-3 py-0.5 my-1 text-on-surface-variant italic">$1</span>')
+      .replace(/^&gt; (.+)$/gm, '<span class="block border-l-2 border-brass pl-3 py-1 my-1 text-on-surface-variant italic">$1</span>')
       .replace(/\n/g, "<br>");
   }
 
