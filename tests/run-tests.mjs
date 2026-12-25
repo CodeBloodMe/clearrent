@@ -19,6 +19,14 @@ import {
 } from "../clearrent-hub/lib/clearrent-scrub.js";
 import { WalkScopeApp } from "../clearrent-livability/script.js";
 import { StatuteBookApp } from "../clearrent-tenantlaw/script.js";
+import {
+  hashLeaf,
+  hashNode,
+  createLeaseCommitment,
+  createSelectiveDisclosureProof,
+  verifySelectiveDisclosureProof,
+  suggestSafeDisclosures,
+} from "../clearrent-hub/lib/merkle-disclosure.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -326,6 +334,120 @@ await test("SPEC 02: all 4 Open Agentic Web sites contain manifest, .well-known,
     const manifest = JSON.parse(await readFile(path.join(root, dir, "agent-manifest.json"), "utf8"));
     assert.equal(manifest.actions.version, 1);
   }
+});
+
+// ── 6. SD-Lease Salted Merkle-Tree Selective Disclosure (12 tests) ──
+const SAMPLE_DOC = [
+  "Tenant: Maya Chen | SSN: 123-45-6789 | Email: maya@example.com",
+  "1. RENT: Monthly rent is $3,200 due on the 1st.",
+  "2. SECURITY DEPOSIT: Deposit is $6,400, returned within 45 days.",
+  "3. ENTRY: Landlord may enter the unit at any time without notice.",
+  "4. WAIVER: Tenant waives all statutory rights.",
+].join("\n");
+
+await test("MERKLE 01: leaf hash (0x00) and node hash (0x01) domain separation prevents second-preimage forgery", async () => {
+  const lh = await hashLeaf(0, "00".repeat(16), "test");
+  const nh = await hashNode(lh, lh);
+  assert.notEqual(lh, nh);
+  assert.equal(lh.length, 64);
+  assert.equal(nh.length, 64);
+});
+
+await test("MERKLE 02: identical text with different 128-bit salts produces unlinkable leaf hashes (rainbow-table resistant)", async () => {
+  const h1 = await hashLeaf(0, "aa".repeat(16), "SSN: 123-45-6789");
+  const h2 = await hashLeaf(0, "bb".repeat(16), "SSN: 123-45-6789");
+  assert.notEqual(h1, h2);
+});
+
+await test("MERKLE 03: handles single-line and odd-count (3, 5, 7) documents cleanly", async () => {
+  for (const n of [1, 3, 5, 7]) {
+    const doc = Array.from({ length: n }, (_, i) => `Clause ${i + 1}: Rent due day ${i + 1}.`).join("\n");
+    const c = await createLeaseCommitment(doc);
+    const p = createSelectiveDisclosureProof(c, [0, n - 1]);
+    const v = await verifySelectiveDisclosureProof(p);
+    assert.equal(v.valid, true, `failed for leafCount=${n}`);
+  }
+});
+
+await test("MERKLE 04: selective disclosure omits hidden PII lines and hidden salts from serialized JSON", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c, [2, 3]);
+  const json = JSON.stringify(proof);
+  assert.equal(json.includes("Maya Chen"), false);
+  assert.equal(json.includes("123-45-6789"), false);
+  assert.equal(json.includes("maya@example.com"), false);
+  assert.equal(json.includes(c.privateState.salts[0]), false, "hidden line salt must NEVER leak");
+  assert.equal(proof.disclosedCount, 2);
+  assert.equal(proof.hiddenCount, 3);
+});
+
+await test("MERKLE 05: independent offline verifier accepts valid subset proof without original lease", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = JSON.parse(JSON.stringify(createSelectiveDisclosureProof(c, [2])));
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, true);
+  assert.equal(v.signatureValid, true);
+  assert.equal(v.disclosedCount, 1);
+  assert.equal(v.hiddenCount, 4);
+});
+
+await test("MERKLE 06: 1-character edit inside disclosed clause ($6,400 -> $6,399) fails verification", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c, [2]);
+  proof.disclosures[0].text = proof.disclosures[0].text.replace("6,400", "6,399");
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, false);
+  assert.equal(v.failedLeafIndex, 2);
+});
+
+await test("MERKLE 07: swapping a disclosed clause index (position forgery) fails verification", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c, [2]);
+  proof.disclosures[0].index = 1;
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, false);
+});
+
+await test("MERKLE 08: mutating a sibling hash in auditPath fails verification", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c, [2]);
+  proof.disclosures[0].auditPath[0].hash = "ff".repeat(32);
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, false);
+});
+
+await test("MERKLE 09: mutating a disclosed saltHex fails verification", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c, [2]);
+  proof.disclosures[0].saltHex = "00".repeat(16);
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, false);
+});
+
+await test("MERKLE 10: mutating signed header.merkleRoot breaks ECDSA P-256 signature verification", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c, [2]);
+  proof.header = { ...proof.header, merkleRoot: "aa".repeat(32) };
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, false);
+  assert.equal(v.signatureValid, false);
+});
+
+await test("MERKLE 11: substituting a different ECDSA public key fails verification", async () => {
+  const c1 = await createLeaseCommitment(SAMPLE_DOC);
+  const c2 = await createLeaseCommitment(SAMPLE_DOC);
+  const proof = createSelectiveDisclosureProof(c1, [2]);
+  proof.publicKeyJwk = c2.publicKeyJwk;
+  const v = await verifySelectiveDisclosureProof(proof);
+  assert.equal(v.valid, false);
+  assert.equal(v.signatureValid, false);
+});
+
+await test("MERKLE 12: suggestSafeDisclosures hides PII lines automatically and selects legal clauses", async () => {
+  const c = await createLeaseCommitment(SAMPLE_DOC);
+  const safe = suggestSafeDisclosures(c.privateState.clauses, scrubPii, ["Maya Chen"]);
+  assert.equal(safe.includes(0), false, "line 0 has PII and must stay hidden");
+  assert.deepEqual(safe, [1, 2, 3, 4]);
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);

@@ -4,6 +4,12 @@
 
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { scrubPii, assertNoPiiLeak, detectPromptInjection, signDossier, verifyDossier } from "./lib/clearrent-scrub.js";
+import {
+  createLeaseCommitment,
+  createSelectiveDisclosureProof,
+  verifySelectiveDisclosureProof,
+  suggestSafeDisclosures,
+} from "./lib/merkle-disclosure.js";
 
 const IS_LOCAL = typeof location !== "undefined" && ["127.0.0.1", "localhost"].includes(location.hostname);
 const PEERS = IS_LOCAL ? {
@@ -114,6 +120,8 @@ export class ClearRentApp {
     peerStatus: { tenantlaw: "idle", hazards: "idle", livability: "idle" },
     results: null,
     dossier: null,
+    merkleCommitment: null,
+    merkleSelected: new Set(),
     trace: [],
   };
 
@@ -285,7 +293,23 @@ export class ClearRentApp {
       ClearRentApp.state.dossier = await signDossier(body);
       ClearRentApp.log("Dossier Signed (ECDSA P-256)", "Signed", `SHA-256: ${ClearRentApp.state.dossier.integrity.sha256}`, "bridge");
 
+      // Build RFC 9901-style salted Merkle tree over raw local clauses (salts stay in browser memory!)
+      ClearRentApp.state.merkleCommitment = await createLeaseCommitment(ClearRentApp.state.rawLease);
+      const safeIdx = suggestSafeDisclosures(
+        ClearRentApp.state.merkleCommitment.privateState.clauses,
+        scrubPii,
+        [ClearRentApp.state.tenantName]
+      );
+      ClearRentApp.state.merkleSelected = new Set(safeIdx);
+      ClearRentApp.log(
+        "Salted Merkle Root Signed",
+        "SD-Lease",
+        `${ClearRentApp.state.merkleCommitment.header.leafCount} clauses committed · ${safeIdx.length} safe clauses pre-selected`,
+        "bridge"
+      );
+
       ClearRentApp.renderResults();
+      ClearRentApp.renderMerkleBuilder();
       return { ok: true, results: body, integrity: ClearRentApp.state.dossier.integrity };
     } catch (err) {
       ClearRentApp.log("Check Failed", "Error", err.message, "blocked");
@@ -476,6 +500,97 @@ export class ClearRentApp {
     URL.revokeObjectURL(a.href);
   }
 
+  static renderMerkleBuilder() {
+    const c = ClearRentApp.state.merkleCommitment;
+    const list = document.getElementById("merkle-clause-list");
+    const pill = document.getElementById("merkle-summary-pill");
+    if (!c || !list) return;
+
+    const clauses = c.privateState.clauses;
+    const disclosedCount = ClearRentApp.state.merkleSelected.size;
+    const hiddenCount = clauses.length - disclosedCount;
+    if (pill) {
+      pill.textContent = `Root ${c.header.merkleRoot.slice(0, 10)}… · ${disclosedCount} revealed · ${hiddenCount} hidden`;
+    }
+
+    list.innerHTML = clauses.map((line, i) => {
+      const checked = ClearRentApp.state.merkleSelected.has(i);
+      const hasPii = scrubPii(line, [ClearRentApp.state.tenantName]).totalRedactions > 0;
+      const leafHash = c.privateState.levels[0][i].slice(0, 14) + "…";
+      return `
+        <label class="flex items-start gap-3 p-2.5 rounded-lg border ${checked ? "border-surface-tint/40 bg-primary-fixed/20" : "border-outline-variant bg-surface-container-low"} cursor-pointer">
+          <input type="checkbox" data-merkle-idx="${i}" ${checked ? "checked" : ""} class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-[10px] font-semibold text-on-surface-variant">#${i + 1}</span>
+              ${hasPii ? `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-fixed font-semibold">Contains PII (auto-hidden)</span>` : `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">${checked ? "Revealed verbatim" : "Hidden hash only"}</span>`}
+              <span class="font-mono text-[10px] text-on-surface-variant ml-auto">${leafHash}</span>
+            </div>
+            <div class="text-[12px] mt-1 ${checked ? "text-on-surface" : "text-on-surface-variant italic line-clamp-1"}">${checked ? esc(line) : "Hidden — represented only by salted SHA-256 sibling hash"}</div>
+          </div>
+        </label>`;
+    }).join("");
+
+    list.querySelectorAll("input[data-merkle-idx]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const idx = Number(cb.getAttribute("data-merkle-idx"));
+        if (cb.checked) ClearRentApp.state.merkleSelected.add(idx);
+        else ClearRentApp.state.merkleSelected.delete(idx);
+        ClearRentApp.renderMerkleBuilder();
+      });
+    });
+
+    ["btn-merkle-download", "btn-merkle-copy", "btn-merkle-tamper"].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.disabled = false;
+    });
+  }
+
+  static exportMerkleProof() {
+    const c = ClearRentApp.state.merkleCommitment;
+    if (!c) return;
+    const proof = createSelectiveDisclosureProof(c, [...ClearRentApp.state.merkleSelected]);
+    const blob = new Blob([JSON.stringify(proof, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `clearrent-sd-lease-proof-${ClearRentApp.state.jurisdiction}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  static copyMerkleToVerifier(tamper = false) {
+    const c = ClearRentApp.state.merkleCommitment;
+    if (!c) return;
+    const proof = createSelectiveDisclosureProof(c, [...ClearRentApp.state.merkleSelected]);
+    if (tamper && proof.disclosures.length > 0) {
+      const orig = proof.disclosures[0].text;
+      proof.disclosures[0].text = orig.replace(/\d/, (d) => (d === "9" ? "8" : String(Number(d) + 1))) || (orig + " ");
+      if (proof.disclosures[0].text === orig) proof.disclosures[0].text = orig + " [edited]";
+    }
+    const ta = document.getElementById("merkle-verify-input");
+    if (ta) {
+      ta.value = JSON.stringify(proof, null, 2);
+      ClearRentApp.verifyMerkleInput();
+    }
+  }
+
+  static async verifyMerkleInput() {
+    const ta = document.getElementById("merkle-verify-input");
+    const out = document.getElementById("merkle-verify-result");
+    if (!ta || !out) return;
+    try {
+      const proof = JSON.parse(ta.value);
+      const res = await verifySelectiveDisclosureProof(proof);
+      if (res.valid) {
+        out.innerHTML = `<div class="bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim rounded-md px-3 py-2"><strong>PROOF VALID ✓</strong> — ECDSA P-256 signature &amp; Merkle audit paths verified for <strong>${res.disclosedCount}</strong> disclosed clause(s). <strong>${res.hiddenCount}</strong> hidden line(s) remain cryptographically private (root ${res.merkleRoot.slice(0, 14)}…).</div>`;
+      } else {
+        out.innerHTML = `<div class="bg-error-container text-on-error-container border border-error rounded-md px-3 py-2"><strong>PROOF REJECTED ✗</strong> — ${esc(res.reason || "Invalid proof")}</div>`;
+      }
+    } catch (err) {
+      out.innerHTML = `<div class="bg-error-container text-on-error-container border border-error rounded-md px-3 py-2"><strong>INVALID JSON</strong> — ${esc(err.message)}</div>`;
+    }
+  }
+
   static loadSample(jur, activeBtnId) {
     const s = SAMPLE_LEASES[jur] || SAMPLE_LEASES["US-CA"];
     ClearRentApp.state.jurisdiction = jur;
@@ -561,6 +676,14 @@ export class ClearRentApp {
     document.getElementById("btn-verify-inline").addEventListener("click", () => ClearRentApp.verifyCurrent());
     document.getElementById("btn-tamper-inline").addEventListener("click", () => ClearRentApp.tamperCurrent());
     document.getElementById("btn-export-inline").addEventListener("click", () => ClearRentApp.exportCurrent());
+    document.getElementById("btn-open-merkle")?.addEventListener("click", () => {
+      document.querySelector('.nav-item[data-tab="proof"]')?.click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.getElementById("btn-merkle-download")?.addEventListener("click", () => ClearRentApp.exportMerkleProof());
+    document.getElementById("btn-merkle-copy")?.addEventListener("click", () => ClearRentApp.copyMerkleToVerifier(false));
+    document.getElementById("btn-merkle-tamper")?.addEventListener("click", () => ClearRentApp.copyMerkleToVerifier(true));
+    document.getElementById("btn-merkle-verify")?.addEventListener("click", () => ClearRentApp.verifyMerkleInput());
 
     const fileInput = document.getElementById("in-file");
     if (fileInput) {
