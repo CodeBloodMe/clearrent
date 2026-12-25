@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "clearrent_hub",
+      "front_man": "clearrent_planner",
+      "aliases": [
+        "clearrent_hub",
+        "clearrent_planner"
+      ],
+      "url": "clearrent_hub"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,6 @@
+spec-repo/
+0.26.0
+submission-assets/
+node_modules/
+.DS_Store
+Thumbs.db

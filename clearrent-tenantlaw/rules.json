@@ -1,0 +1,160 @@
+{
+  "schema": "statutebook-tenantlaw/v1",
+  "publisher": "StatuteBook Tenant Law Desk",
+  "disclaimer": "Educational statutory check — NOT legal advice. Every quote is sourced verbatim from official published legislation; verify exceptions with official statutes or a qualified attorney.",
+  "jurisdictions": {
+    "US-CA": {
+      "label": "California, USA",
+      "currency": "USD",
+      "maxDepositMonths": 1,
+      "depositExceptionNote": "Under AB 12 (eff. July 1, 2024), cap is 1 month's rent; natural-person landlords owning ≤2 residential properties / ≤4 total units may collect up to 2 months.",
+      "depositReturnDays": 21,
+      "maxApplicationFee": null,
+      "lateFeeCap": null,
+      "rules": [
+        {
+          "id": "ca-deposit",
+          "topic": "Security deposit cap",
+          "citation": "Cal. Civ. Code § 1950.5(c)(1)",
+          "quote": "Except as provided in paragraph (2), (3), or (5), a landlord shall not demand or receive security, however denominated, in an amount or value in excess of an amount equal to one month's rent, in addition to any rent for the first month paid on or before initial occupancy.",
+          "sourceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=1950.5.&lawCode=CIV"
+        },
+        {
+          "id": "ca-return",
+          "topic": "Deposit return deadline",
+          "citation": "Cal. Civ. Code § 1950.5(g)(1)",
+          "quote": "No later than 21 calendar days after the tenant has vacated the premises, the landlord shall furnish the tenant an itemized statement and return any remaining portion of the security.",
+          "sourceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=1950.5.&lawCode=CIV"
+        },
+        {
+          "id": "ca-entry",
+          "topic": "Entry notice requirement",
+          "citation": "Cal. Civ. Code § 1954(d)(1)",
+          "quote": "The landlord shall give the tenant reasonable notice in writing of his or her intent to enter and enter only during normal business hours. The notice shall include the date, approximate time, and purpose of the entry. Twenty-four hours shall be presumed to be reasonable notice in absence of evidence to the contrary.",
+          "sourceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=1954.&lawCode=CIV"
+        },
+        {
+          "id": "ca-waiver",
+          "topic": "Prohibited rights waivers",
+          "citation": "Cal. Civ. Code § 1953(a)",
+          "quote": "Any provision of a lease or rental agreement of a dwelling by which the lessee agrees to modify or waive statutory rights shall be void as contrary to public policy.",
+          "sourceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=1953.&lawCode=CIV"
+        }
+      ]
+    },
+    "US-NY": {
+      "label": "New York, USA",
+      "currency": "USD",
+      "maxDepositMonths": 1,
+      "depositExceptionNote": "Applies to non-rent-regulated residential leases.",
+      "depositReturnDays": 14,
+      "maxApplicationFee": 20,
+      "lateFeeCap": { "percent": 5, "flatUsd": 50, "rule": "lesser" },
+      "rules": [
+        {
+          "id": "ny-deposit",
+          "topic": "Security deposit cap",
+          "citation": "N.Y. GOL § 7-108(1-a)(a)",
+          "quote": "No deposit or advance shall exceed the amount of one month's rent, unless the deposit or advance is for a seasonal use dwelling unit as provided for in subdivisions four and five of this section, or unless the deposit or advance is for an owner-occupied cooperative apartment as provided for in subdivision six of this section.",
+          "sourceUrl": "https://www.nysenate.gov/legislation/laws/GOB/7-108"
+        },
+        {
+          "id": "ny-return",
+          "topic": "Deposit return deadline",
+          "citation": "N.Y. GOL § 7-108(1-a)(e)",
+          "quote": "Within fourteen days after the tenant has vacated the premises, the landlord shall provide the tenant with an itemized statement indicating the basis for the amount of the deposit retained, if any, and shall return any remaining portion of the deposit to the tenant.",
+          "sourceUrl": "https://www.nysenate.gov/legislation/laws/GOB/7-108"
+        },
+        {
+          "id": "ny-fees",
+          "topic": "Application & late fee caps",
+          "citation": "N.Y. RPL § 238-a",
+          "quote": "No landlord, lessor, sub-lessor or grantor may demand any payment, fee, or charge for the late payment of rent unless the payment of rent has not been made within five days of the date it was due, and such payment, fee, or charge shall not exceed fifty dollars or five percent of the monthly rent, whichever is less.",
+          "sourceUrl": "https://www.nysenate.gov/legislation/laws/RPP/238-A"
+        }
+      ]
+    },
+    "US-TX": {
+      "label": "Texas, USA",
+      "currency": "USD",
+      "maxDepositMonths": null,
+      "depositExceptionNote": "Texas statutes do not set a fixed dollar/month cap on residential security deposits.",
+      "depositReturnDays": 30,
+      "maxApplicationFee": null,
+      "lateFeeCap": { "percent": 12, "flatUsd": null, "rule": "percent" },
+      "rules": [
+        {
+          "id": "tx-return",
+          "topic": "Deposit return deadline",
+          "citation": "Tex. Prop. Code § 92.103(a)",
+          "quote": "Except as provided by Section 92.107, the landlord shall refund a security deposit to the tenant on or before the 30th day after the date the tenant surrenders the premises.",
+          "sourceUrl": "https://statutes.capitol.texas.gov/Docs/PR/htm/PR.92.htm"
+        },
+        {
+          "id": "tx-late",
+          "topic": "Reasonable late fee safe harbor",
+          "citation": "Tex. Prop. Code § 92.019(a-1)",
+          "quote": "For purposes of this section, a late fee is considered reasonable if the late fee is not more than 12 percent of the amount of rent for the rental period under the lease for a dwelling located in a structure that contains not more than four dwelling units; or 10 percent for a dwelling located in a structure that contains more than four dwelling units.",
+          "sourceUrl": "https://statutes.capitol.texas.gov/Docs/PR/htm/PR.92.htm"
+        }
+      ]
+    },
+    "US-WA": {
+      "label": "Washington, USA",
+      "currency": "USD",
+      "maxDepositMonths": null,
+      "depositExceptionNote": "No fixed monthly cap, but a signed move-in condition checklist is required before collecting a deposit.",
+      "depositReturnDays": 30,
+      "maxApplicationFee": null,
+      "lateFeeCap": null,
+      "rules": [
+        {
+          "id": "wa-return",
+          "topic": "Deposit return deadline",
+          "citation": "RCW 59.18.280(1)(a)",
+          "quote": "Within thirty days after the termination of the rental agreement and vacation of the premises, the landlord shall give a full and specific statement of the basis for retaining any of the deposit, together with the payment of any refund due the tenant under the terms and conditions of the rental agreement.",
+          "sourceUrl": "https://app.leg.wa.gov/RCW/default.aspx?cite=59.18.280"
+        },
+        {
+          "id": "wa-entry",
+          "topic": "Entry notice requirement",
+          "citation": "RCW 59.18.150(6)",
+          "quote": "Except in the case of emergency or if it is impracticable to do so, the landlord shall give the tenant at least two days' written notice of his or her intent to enter and shall enter only at reasonable times.",
+          "sourceUrl": "https://app.leg.wa.gov/RCW/default.aspx?cite=59.18.150"
+        },
+        {
+          "id": "wa-waiver",
+          "topic": "Prohibited rights waivers",
+          "citation": "RCW 59.18.230(2)(a)",
+          "quote": "A rental agreement may not provide that the tenant agrees to waive or to forgo rights or remedies under this chapter.",
+          "sourceUrl": "https://app.leg.wa.gov/RCW/default.aspx?cite=59.18.230"
+        }
+      ]
+    },
+    "GB-ENG": {
+      "label": "England, UK",
+      "currency": "GBP",
+      "maxDepositMonths": 1.15,
+      "depositExceptionNote": "5 weeks' rent max (~1.15 months) for annual rent under £50,000; 6 weeks if annual rent is £50,000 or more.",
+      "depositReturnDays": 10,
+      "maxApplicationFee": 0,
+      "lateFeeCap": null,
+      "rules": [
+        {
+          "id": "uk-deposit",
+          "topic": "Tenancy deposit cap",
+          "citation": "Tenant Fees Act 2019, Sch. 1 § 2(3)",
+          "quote": "But if the amount of the tenancy deposit exceeds— (a) the amount of five weeks' rent, where the annual rent in respect of the tenancy immediately after its grant, renewal or continuance is less than £50,000, or (b) the amount of six weeks' rent, where the annual rent in respect of the tenancy immediately after its grant, renewal or continuance is £50,000 or more, the amount of the excess is a prohibited payment.",
+          "sourceUrl": "https://www.legislation.gov.uk/ukpga/2019/4/schedule/1"
+        },
+        {
+          "id": "uk-fees",
+          "topic": "Ban on prohibited fees",
+          "citation": "Tenant Fees Act 2019, § 1",
+          "quote": "A landlord must not require a relevant person to make a prohibited payment to the landlord in connection with a tenancy of housing in England.",
+          "sourceUrl": "https://www.legislation.gov.uk/ukpga/2019/4/contents"
+        }
+      ]
+    }
+  }
+}

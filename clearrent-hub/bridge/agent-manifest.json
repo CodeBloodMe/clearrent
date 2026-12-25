@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "clearrent_hub"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

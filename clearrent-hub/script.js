@@ -1,0 +1,569 @@
+// ClearRent Hub — Real Open Agentic Web ActionBridgeClient orchestrator,
+// browser-local sly_data PII firewall, and ECDSA P-256 signed verification dossier.
+// Wired 1:1 into StitchMCP's Architectural Ledger design system.
+
+import { ActionBridgeClient } from "./runtime/action-transport.js";
+import { scrubPii, assertNoPiiLeak, signDossier, verifyDossier } from "./lib/clearrent-scrub.js";
+
+const IS_LOCAL = typeof location !== "undefined" && ["127.0.0.1", "localhost"].includes(location.hostname);
+const PEERS = IS_LOCAL ? {
+  tenantlaw: {
+    id: "tenantlaw",
+    name: "StatuteBook Tenant Law Desk",
+    origin: "http://127.0.0.1:8203",
+    bridgeUrl: "http://127.0.0.1:8203/bridge/action-bridge.html",
+    manifestUrl: "http://127.0.0.1:8203/agent-manifest.json",
+    networkUrl: "http://127.0.0.1:8203/statutebook_tenantlaw",
+  },
+  hazards: {
+    id: "hazards",
+    name: "GeoGuard Hazard Desk",
+    origin: "http://127.0.0.1:8201",
+    bridgeUrl: "http://127.0.0.1:8201/bridge/action-bridge.html",
+    manifestUrl: "http://127.0.0.1:8201/agent-manifest.json",
+    networkUrl: "http://127.0.0.1:8201/geoguard_hazards",
+  },
+  livability: {
+    id: "livability",
+    name: "WalkScope Neighborhood Desk",
+    origin: "http://127.0.0.1:8202",
+    bridgeUrl: "http://127.0.0.1:8202/bridge/action-bridge.html",
+    manifestUrl: "http://127.0.0.1:8202/agent-manifest.json",
+    networkUrl: "http://127.0.0.1:8202/walkscope_livability",
+  },
+} : {
+  tenantlaw: {
+    id: "tenantlaw",
+    name: "StatuteBook Tenant Law Desk",
+    origin: "https://codebloodme.github.io",
+    bridgeUrl: "https://codebloodme.github.io/clearrent/clearrent-tenantlaw/bridge/action-bridge.html",
+    manifestUrl: "https://codebloodme.github.io/clearrent/clearrent-tenantlaw/agent-manifest.json",
+    networkUrl: "https://codebloodme.github.io/clearrent/clearrent-tenantlaw/statutebook_tenantlaw",
+  },
+  hazards: {
+    id: "hazards",
+    name: "GeoGuard Hazard Desk",
+    origin: "https://codebloodme.github.io",
+    bridgeUrl: "https://codebloodme.github.io/clearrent/clearrent-hazards/bridge/action-bridge.html",
+    manifestUrl: "https://codebloodme.github.io/clearrent/clearrent-hazards/agent-manifest.json",
+    networkUrl: "https://codebloodme.github.io/clearrent/clearrent-hazards/geoguard_hazards",
+  },
+  livability: {
+    id: "livability",
+    name: "WalkScope Neighborhood Desk",
+    origin: "https://codebloodme.github.io",
+    bridgeUrl: "https://codebloodme.github.io/clearrent/clearrent-livability/bridge/action-bridge.html",
+    manifestUrl: "https://codebloodme.github.io/clearrent/clearrent-livability/agent-manifest.json",
+    networkUrl: "https://codebloodme.github.io/clearrent/clearrent-livability/walkscope_livability",
+  },
+};
+
+const SAMPLE_LEASES = {
+  "US-CA": {
+    area: "Mission District, San Francisco, CA",
+    rent: 3200,
+    tenantName: "Maya Chen",
+    text: `RESIDENTIAL LEASE AGREEMENT — CALIFORNIA
+Tenant: Maya Chen | Email: maya.chen@example.com | Phone: (415) 555-0192 | SSN: 123-45-6789
+Premises: 742 Evergreen Terrace, Apt 4B, San Francisco, CA
+Bank Account: 994821004455 | Routing Number: 121000358
+
+1. RENT: Monthly rent is $3,200 due on the 1st of each month.
+2. SECURITY DEPOSIT: Tenant shall pay a non-refundable security deposit of $6,400 (2 months' rent). Deposit refund statement will be returned within 45 days after move-out.
+3. ENTRY: Landlord may enter the unit at any time without notice for inspections.
+4. WAIVER: Tenant agrees to waive all statutory rights and habitability remedies.`,
+  },
+  "US-NY": {
+    area: "Astoria, Queens, New York, NY",
+    rent: 2800,
+    tenantName: "David Okafor",
+    text: `RESIDENTIAL LEASE AGREEMENT — NEW YORK
+Tenant: David Okafor | Email: david.o@example.com | Phone: (212) 555-0148 | Passport: P9842104
+Premises: 3110 Broadway Ave, Apt 6C, Astoria, NY
+
+1. Monthly rent is $2,800.
+2. Application fee is $95 (non-refundable).
+3. Security deposit is $5,600, refunded within 30 days after vacation.
+4. Late fee of 10% applies immediately after the 1st.`,
+  },
+  "GB-ENG": {
+    area: "Camden Town, London, UK",
+    rent: 2200,
+    tenantName: "Priya Patel",
+    text: `ASSURED SHORTHOLD TENANCY — ENGLAND
+Tenant: Priya Patel | Email: priya.patel@example.co.uk | Phone: 020 7946 0958
+Premises: 14 Camden Road, Flat 2, London
+
+1. Monthly rent is £2,200.
+2. Tenancy deposit is 8 weeks' rent (£4,061).
+3. Administrative referencing fee is £250 payable prior to move-in.`,
+  },
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+export class ClearRentApp {
+  static state = {
+    jurisdiction: "US-CA",
+    area: "",
+    monthlyRent: 0,
+    tenantName: "",
+    rawLease: "",
+    peerStatus: { tenantlaw: "idle", hazards: "idle", livability: "idle" },
+    results: null,
+    dossier: null,
+    trace: [],
+  };
+
+  static getScrubbed() {
+    return scrubPii(ClearRentApp.state.rawLease, [ClearRentApp.state.tenantName]);
+  }
+
+  static log(title, badge, meta, kind = "ok") {
+    const time = new Date().toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    ClearRentApp.state.trace.unshift({ time, title, badge, meta, kind });
+    const cnt = document.getElementById("trace-count");
+    if (cnt) cnt.textContent = String(ClearRentApp.state.trace.length);
+    const box = document.getElementById("trace-log");
+    if (!box) return;
+    const badgeCls =
+      kind === "blocked" ? "bg-error-container text-on-error-container" :
+      kind === "consent" ? "bg-secondary-container text-on-secondary-fixed" :
+      kind === "bridge" ? "bg-tertiary-fixed text-on-tertiary-fixed" :
+      "bg-primary-fixed text-on-primary-fixed";
+    const row = document.createElement("div");
+    row.className = "trace-item " + (kind === "ok" ? "" : kind);
+    row.innerHTML = `<span class="trace-time">${time}</span><div><strong>${esc(title)}</strong><div class="trace-meta">${esc(meta)}</div></div><span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded ${badgeCls}">${esc(badge)}</span>`;
+    box.prepend(row);
+  }
+
+  static setDot(id, status) {
+    ClearRentApp.state.peerStatus[id] = status;
+    const el = document.getElementById("dot-" + id);
+    if (el) el.className = "dot" + (status === "live" ? " live" : status === "err" ? " err" : "");
+    const cnt = document.getElementById("peer-count");
+    if (cnt) {
+      const live = Object.values(ClearRentApp.state.peerStatus).filter((v) => v === "live").length;
+      cnt.textContent = `${live} / 3`;
+    }
+  }
+
+  static askConsent(peer, actionName, payload, blockedCount) {
+    if (document.getElementById("in-auto-consent")?.checked) {
+      ClearRentApp.log(`Consent auto-approved → ${peer.name}`, "Consent", `Bridge action: ${actionName}`, "consent");
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const bg = document.getElementById("consent-bg");
+      document.getElementById("consent-title").textContent = `Invoke ${peer.name} via action bridge?`;
+      document.getElementById("consent-desc").textContent = `Origin: ${peer.origin} · Sandboxed iframe + MessageChannel · Action: ${actionName}`;
+      document.getElementById("consent-payload").textContent = JSON.stringify(payload, null, 2);
+      document.getElementById("consent-blocked").textContent =
+        `Egress Firewall: ${blockedCount} private PII item(s) + tenant name "${ClearRentApp.state.tenantName}" remain locked inside browser-local sly_data.`;
+      const yes = document.getElementById("consent-yes");
+      const no = document.getElementById("consent-no");
+      const done = (ok) => {
+        bg.classList.remove("open");
+        yes.removeEventListener("click", onYes);
+        no.removeEventListener("click", onNo);
+        resolve(ok);
+      };
+      const onYes = () => { ClearRentApp.log(`Approved → ${peer.name}`, "Consent", `${peer.origin} (${actionName})`, "consent"); done(true); };
+      const onNo = () => { ClearRentApp.log(`Denied → ${peer.name}`, "Blocked", `No bridge call sent to ${peer.origin}`, "blocked"); done(false); };
+      yes.addEventListener("click", onYes);
+      no.addEventListener("click", onNo);
+      bg.classList.add("open");
+    });
+  }
+
+  static async callPeerBridge(peer, actionName, args) {
+    const client = new ActionBridgeClient(peer.bridgeUrl, peer.name);
+    try {
+      ClearRentApp.log(`Opening sandboxed bridge → ${peer.name}`, "Bridge", peer.bridgeUrl, "bridge");
+      await client.connect(false);
+      const catalog = await client.request("catalog");
+      const exposed = Array.isArray(catalog) ? catalog.map((c) => c.name) : [];
+      ClearRentApp.setDot(peer.id, "live");
+      ClearRentApp.log(`Bridge connected ← ${peer.name}`, "Catalog", `Exposed actions: [${exposed.join(", ")}]`, "bridge");
+      const result = await client.request("execute", {
+        name: actionName,
+        args,
+        requestId: crypto.randomUUID(),
+        slyData: {},
+      });
+      ClearRentApp.log(`Bridge executed ← ${peer.name}`, "Result", `${actionName} completed via MessageChannel`, "ok");
+      return result;
+    } catch (err) {
+      ClearRentApp.setDot(peer.id, "err");
+      ClearRentApp.log(`Bridge error ← ${peer.name}`, "Failed", err.message, "blocked");
+      throw err;
+    } finally {
+      client.dispose();
+    }
+  }
+
+  static async pingPeers() {
+    const out = {};
+    for (const peer of Object.values(PEERS)) {
+      const client = new ActionBridgeClient(peer.bridgeUrl, peer.name);
+      try {
+        await client.connect(false);
+        const catalog = await client.request("catalog");
+        ClearRentApp.setDot(peer.id, "live");
+        out[peer.id] = { ok: true, actions: catalog.map((c) => c.name), origin: peer.origin };
+        ClearRentApp.log(`Bridge Ping OK ← ${peer.name}`, "Live Bridge", `Actions: ${catalog.map((c) => c.name).join(", ")}`, "bridge");
+      } catch (err) {
+        ClearRentApp.setDot(peer.id, "err");
+        out[peer.id] = { ok: false, error: err.message, origin: peer.origin };
+        ClearRentApp.log(`Bridge Ping Failed ← ${peer.name}`, "Offline", err.message, "blocked");
+      } finally {
+        client.dispose();
+      }
+    }
+    return out;
+  }
+
+  static async runFullCheck(opts = {}) {
+    const btn = document.getElementById("btn-run");
+    const labelSpan = btn?.querySelector("span:last-child");
+    if (btn) btn.disabled = true;
+    if (labelSpan) labelSpan.textContent = "Calling Peer Bridges…";
+
+    try {
+      const scrubbed = ClearRentApp.getScrubbed();
+      if (!ClearRentApp.state.area.trim()) {
+        alert("Enter a real city or neighborhood (Coarse Area) first — ClearRent does not use fake fallback locations.");
+        return { ok: false, reason: "Coarse area is required." };
+      }
+      if (!scrubbed.redactedText.trim() || scrubbed.redactedText.trim().length < 5) {
+        alert("Paste your real lease text (or upload a .txt file) first — or click a clearly labeled Test CA/NY/UK fixture.");
+        return { ok: false, reason: "Lease text is required." };
+      }
+      const leakCheck = assertNoPiiLeak(scrubbed.redactedText, [ClearRentApp.state.tenantName]);
+      if (!leakCheck.clean) {
+        ClearRentApp.log("Egress Firewall BLOCKED", "PII Leak", `Refused outbound call: ${leakCheck.leaks.join(", ")}`, "blocked");
+        return { ok: false, reason: "Egress firewall detected unredacted PII: " + leakCheck.leaks.join(", ") };
+      }
+
+      const lawArgs = { jurisdiction: ClearRentApp.state.jurisdiction, redacted_text: scrubbed.redactedText, monthly_rent: ClearRentApp.state.monthlyRent };
+      if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.tenantlaw, "audit_lease_clauses", lawArgs, scrubbed.totalRedactions))) {
+        return { ok: false, reason: "Visitor declined StatuteBook request." };
+      }
+      const lawResult = await ClearRentApp.callPeerBridge(PEERS.tenantlaw, "audit_lease_clauses", lawArgs);
+
+      const hazardArgs = { area: ClearRentApp.state.area };
+      if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.hazards, "check_hazards", hazardArgs, scrubbed.totalRedactions))) {
+        return { ok: false, reason: "Visitor declined GeoGuard request." };
+      }
+      const hazardResult = await ClearRentApp.callPeerBridge(PEERS.hazards, "check_hazards", hazardArgs);
+
+      const walkArgs = { area: ClearRentApp.state.area };
+      if (hazardResult.location && typeof hazardResult.location.lat === "number") {
+        walkArgs.lat = hazardResult.location.lat;
+        walkArgs.lon = hazardResult.location.lon;
+      }
+      if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.livability, "check_livability", walkArgs, scrubbed.totalRedactions))) {
+        return { ok: false, reason: "Visitor declined WalkScope request." };
+      }
+      const walkResult = await ClearRentApp.callPeerBridge(PEERS.livability, "check_livability", walkArgs);
+
+      ClearRentApp.state.results = { lawResult, hazardResult, walkResult, scrubbed };
+
+      const body = {
+        schema: "clearrent-dossier/v1",
+        issuedAt: new Date().toISOString(),
+        jurisdiction: ClearRentApp.state.jurisdiction,
+        coarseArea: ClearRentApp.state.area,
+        privateFieldsRedacted: scrubbed.totalRedactions,
+        redactionBreakdown: scrubbed.counts,
+        statuteAudit: { verdict: lawResult.verdict, failCount: lawResult.failCount, warnCount: lawResult.warnCount, rulesSha256: lawResult.rulesSha256 },
+        hazards: hazardResult,
+        livability: walkResult,
+      };
+      ClearRentApp.state.dossier = await signDossier(body);
+      ClearRentApp.log("Dossier Signed (ECDSA P-256)", "Signed", `SHA-256: ${ClearRentApp.state.dossier.integrity.sha256}`, "bridge");
+
+      ClearRentApp.renderResults();
+      return { ok: true, results: body, integrity: ClearRentApp.state.dossier.integrity };
+    } catch (err) {
+      ClearRentApp.log("Check Failed", "Error", err.message, "blocked");
+      return { ok: false, reason: err.message };
+    } finally {
+      if (btn) btn.disabled = false;
+      if (labelSpan) labelSpan.textContent = "Run Verified Peer Check";
+    }
+  }
+
+  static renderRedactionPreview() {
+    const preview = document.getElementById("redacted-preview");
+    const sz = document.getElementById("payload-size");
+    const badge = document.getElementById("scrub-badge");
+    if (!ClearRentApp.state.rawLease.trim()) {
+      preview.innerHTML = `<span class="text-on-surface-variant">Paste or upload your real lease on the left to preview live PII redaction here. Zero data is pre-filled or sent.</span>`;
+      if (sz) sz.textContent = "Payload: 0.0 KB";
+      badge.className = "inline-flex items-center gap-1.5 bg-surface-container border border-outline-variant text-on-surface-variant rounded-md px-2.5 py-1 text-xs font-semibold";
+      badge.textContent = "Waiting for lease";
+      return;
+    }
+    const scrubbed = ClearRentApp.getScrubbed();
+    const leak = assertNoPiiLeak(scrubbed.redactedText, [ClearRentApp.state.tenantName]);
+    const html = esc(scrubbed.redactedText).replace(/\[REDACTED_[A-Z]+\]/g, (m) => `<span class="pii-chip">${m}</span>`);
+    preview.innerHTML = html;
+    const kb = (new Blob([scrubbed.redactedText]).size / 1024).toFixed(1);
+    if (sz) sz.textContent = `Payload: ${kb} KB`;
+    if (leak.clean) {
+      badge.className = "inline-flex items-center gap-1.5 bg-primary-fixed border border-primary-fixed-dim text-on-primary-fixed rounded-md px-2.5 py-1 text-xs font-semibold";
+      badge.innerHTML = `<span class="material-symbols-outlined text-[14px]">check_circle</span><span>${scrubbed.totalRedactions} PII items stripped · Safe to send</span>`;
+    } else {
+      badge.className = "inline-flex items-center gap-1.5 bg-error-container border border-error text-on-error-container rounded-md px-2.5 py-1 text-xs font-semibold";
+      badge.textContent = `Leak detected: ${leak.leaks.join(", ")}`;
+    }
+  }
+
+  static renderResults() {
+    const r = ClearRentApp.state.results;
+    if (!r) return;
+    document.getElementById("results-section").style.display = "block";
+
+    const law = r.lawResult;
+    const haz = r.hazardResult;
+    const walk = r.walkResult;
+
+    const lawEl = document.getElementById("v-law");
+    lawEl.textContent = law.failCount > 0 ? `${law.failCount} Red Flag${law.failCount > 1 ? "s" : ""}` : law.warnCount > 0 ? `${law.warnCount} Caution${law.warnCount > 1 ? "s" : ""}` : "Clear";
+    lawEl.className = "font-serif text-[26px] leading-tight mt-1 " + (law.failCount > 0 ? "text-error" : law.warnCount > 0 ? "text-secondary" : "text-primary");
+    document.getElementById("v-law-sub").textContent = `${law.jurisdictionLabel} · ${law.findings.length} checks run`;
+    document.getElementById("v-law-meta").textContent = `${law.failCount} FAIL · ${law.warnCount} WARN`;
+
+    const aqiVal = haz.air?.usAqi;
+    document.getElementById("v-haz").textContent = haz.air?.available ? `AQI ${aqiVal} · ${haz.air.band}` : "AQI unavailable";
+    document.getElementById("v-haz-sub").textContent = `PM2.5 ${haz.air?.pm25 ?? "—"} µg/m³ · ${haz.seismic?.countPastYearM25Plus ?? "—"} quakes/yr · Peak ${haz.weather?.peakHighC ?? "—"}°C`;
+    document.getElementById("v-aqi-ratio").textContent = aqiVal != null ? `${aqiVal} / 500` : "—";
+    document.getElementById("v-aqi-bar").style.width = aqiVal != null ? `${Math.min(100, Math.max(4, Math.round((aqiVal / 300) * 100)))}%` : "0%";
+
+    document.getElementById("v-walk").textContent = walk.available ? `${walk.walkScore} / 100 · ${walk.band}` : "Rate-limited";
+    document.getElementById("v-walk-sub").textContent = walk.available
+      ? `${walk.counts.transit} transit · ${walk.counts.grocery} groceries · ${walk.counts.parks} parks within 800m`
+      : "Overpass busy — retry shortly (no counts invented)";
+
+    document.getElementById("findings-count-chip").textContent = `${law.findings.length} Clauses Audited`;
+
+    const fBox = document.getElementById("findings-list");
+    fBox.innerHTML = law.findings.map((f) => {
+      const pill =
+        f.severity === "fail" ? "bg-error text-white" :
+        f.severity === "warn" ? "bg-secondary text-white" :
+        "bg-primary-container text-white";
+      const bar =
+        f.severity === "fail" ? "border-error" :
+        f.severity === "warn" ? "border-secondary" :
+        "border-surface-tint";
+      return `
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded ${pill}">${esc(f.severity)}</span>
+              <h3 class="text-[15px] font-semibold text-primary">${esc(f.title)}</h3>
+            </div>
+            <a href="${esc(f.sourceUrl)}" target="_blank" rel="noopener" class="font-mono text-[11px] bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 text-primary hover:bg-surface-container">${esc(f.citation)} ↗</a>
+          </div>
+          <p class="text-[13px] text-on-surface-variant">${esc(f.detail)}</p>
+          <blockquote class="border-l-2 ${bar} bg-surface-container-low px-3.5 py-2 rounded-r text-xs font-mono text-on-surface leading-relaxed">“${esc(f.quote)}”</blockquote>
+        </article>`;
+    }).join("");
+
+    document.getElementById("env-table").innerHTML = `
+      <tr class="hover:bg-surface-container-low/60">
+        <td class="px-5 py-3.5 font-semibold text-primary"><span class="material-symbols-outlined text-[18px] mr-2 text-surface-tint">air</span>Air Quality</td>
+        <td class="px-5 py-3.5 font-mono text-[12px]">${haz.air?.available ? `AQI ${haz.air.usAqi} · PM2.5 ${haz.air.pm25} µg/m³` : "Unavailable"}</td>
+        <td class="px-5 py-3.5 text-on-surface-variant">Open-Meteo</td>
+        <td class="px-5 py-3.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">${haz.air?.available ? esc(haz.air.band) : "N/A"}</span></td>
+      </tr>
+      <tr class="hover:bg-surface-container-low/60">
+        <td class="px-5 py-3.5 font-semibold text-primary"><span class="material-symbols-outlined text-[18px] mr-2 text-secondary">device_thermostat</span>7-Day Heat &amp; Rain</td>
+        <td class="px-5 py-3.5 font-mono text-[12px]">${haz.weather?.available ? `Peak ${haz.weather.peakHighC}°C · ${haz.weather.sevenDayRainMm} mm precip` : "Unavailable"}</td>
+        <td class="px-5 py-3.5 text-on-surface-variant">Open-Meteo</td>
+        <td class="px-5 py-3.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed">${haz.weather?.available ? "Live" : "N/A"}</span></td>
+      </tr>
+      <tr class="hover:bg-surface-container-low/60">
+        <td class="px-5 py-3.5 font-semibold text-primary"><span class="material-symbols-outlined text-[18px] mr-2 text-secondary">show_chart</span>Seismic Activity</td>
+        <td class="px-5 py-3.5 font-mono text-[12px]">${haz.seismic?.available ? `${haz.seismic.countPastYearM25Plus} quakes/yr (M2.5+, 150km) · Max M${haz.seismic.maxMagnitude ?? "—"}` : "Unavailable"}</td>
+        <td class="px-5 py-3.5 text-on-surface-variant">USGS</td>
+        <td class="px-5 py-3.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-2 py-0.5 rounded ${haz.seismic?.riskLevel === "Elevated" ? "bg-secondary-container text-on-secondary-fixed" : "bg-primary-fixed text-on-primary-fixed"}">${haz.seismic?.riskLevel || "N/A"}</span></td>
+      </tr>
+      <tr class="hover:bg-surface-container-low/60">
+        <td class="px-5 py-3.5 font-semibold text-primary"><span class="material-symbols-outlined text-[18px] mr-2 text-surface-tint">directions_walk</span>800m Walkability</td>
+        <td class="px-5 py-3.5 font-mono text-[12px]">${walk.available ? `${walk.walkScore} / 100 · ${walk.counts.transit} transit, ${walk.counts.grocery} grocers` : esc(walk.reason || "Rate-limited")}</td>
+        <td class="px-5 py-3.5 text-on-surface-variant">OpenStreetMap</td>
+        <td class="px-5 py-3.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-2 py-0.5 rounded ${walk.available ? "bg-primary-fixed text-on-primary-fixed" : "bg-secondary-container text-on-secondary-fixed"}">${walk.available ? esc(walk.band) : "Busy"}</span></td>
+      </tr>`;
+
+    ClearRentApp.renderDossier();
+    document.getElementById("btn-verify").disabled = false;
+    document.getElementById("btn-tamper").disabled = false;
+    document.getElementById("btn-export").disabled = false;
+    document.getElementById("sig-status").innerHTML = `<span class="text-surface-tint">ECDSA P-256 signature valid · SHA-256 pinned.</span>`;
+  }
+
+  static renderDossier() {
+    if (!ClearRentApp.state.dossier) return;
+    const d = ClearRentApp.state.dossier;
+    const sha = d.integrity.sha256;
+    document.getElementById("inline-digest").textContent = `sha256:${sha.slice(0, 16)}…${sha.slice(-10)} · ${d.body.privateFieldsRedacted} PII stripped`;
+    document.getElementById("dossier-box").textContent = JSON.stringify({
+      algorithm: d.integrity.algorithm,
+      sha256: sha,
+      signaturePrefix: d.integrity.signatureHex.slice(0, 32) + "…",
+      privateFieldsRedacted: d.body.privateFieldsRedacted,
+      verdict: d.body.statuteAudit.verdict,
+      failCount: d.body.statuteAudit.failCount,
+      rulesSha256: d.body.statuteAudit.rulesSha256.slice(0, 16) + "…",
+    }, null, 2);
+  }
+
+  static async verifyCurrent() {
+    if (!ClearRentApp.state.dossier) return { ok: false, reason: "No dossier yet." };
+    const res = await verifyDossier(ClearRentApp.state.dossier);
+    const el = document.getElementById("sig-status");
+    const pill = document.getElementById("seal-pill");
+    if (res.valid) {
+      el.innerHTML = `<span class="text-surface-tint">ECDSA P-256 &amp; SHA-256 VERIFIED — zero tampering detected.</span>`;
+      if (pill) { pill.textContent = "VALID"; pill.className = "font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim"; }
+      ClearRentApp.log("ECDSA Verification PASSED", "Valid", `SHA-256 ${res.computedSha256.slice(0, 16)}…`, "bridge");
+    } else {
+      el.innerHTML = `<span class="text-error">TAMPER DETECTED — SHA-256 mismatch &amp; ECDSA signature invalid!</span>`;
+      if (pill) { pill.textContent = "TAMPERED"; pill.className = "font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-error text-white"; }
+      ClearRentApp.log("ECDSA Verification FAILED", "Tampered", "Signature rejected after modification.", "blocked");
+    }
+    return { ok: true, ...res };
+  }
+
+  static tamperCurrent() {
+    if (!ClearRentApp.state.dossier) return;
+    ClearRentApp.state.dossier.body.statuteAudit.failCount = 0;
+    ClearRentApp.state.dossier.body.statuteAudit.verdict = "Clear";
+    ClearRentApp.renderDossier();
+    ClearRentApp.verifyCurrent();
+  }
+
+  static exportCurrent() {
+    if (!ClearRentApp.state.dossier) return;
+    const blob = new Blob([JSON.stringify(ClearRentApp.state.dossier, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `clearrent-dossier-${ClearRentApp.state.jurisdiction}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  static loadSample(jur, activeBtnId) {
+    const s = SAMPLE_LEASES[jur] || SAMPLE_LEASES["US-CA"];
+    ClearRentApp.state.jurisdiction = jur;
+    ClearRentApp.state.area = s.area;
+    ClearRentApp.state.monthlyRent = s.rent;
+    ClearRentApp.state.tenantName = s.tenantName;
+    ClearRentApp.state.rawLease = s.text;
+    document.getElementById("in-jur").value = jur;
+    document.getElementById("in-area").value = s.area;
+    document.getElementById("in-rent").value = s.rent;
+    document.getElementById("in-name").value = s.tenantName;
+    document.getElementById("in-lease").value = s.text;
+    if (activeBtnId) {
+      ["btn-sample-ca", "btn-sample-ny", "btn-sample-uk"].forEach((sid) => {
+        const b = document.getElementById(sid);
+        if (!b) return;
+        b.className = sid === activeBtnId
+          ? "sample-btn bg-primary-container text-on-primary text-xs font-semibold px-2.5 py-1 rounded transition"
+          : "sample-btn text-on-surface-variant hover:text-primary text-xs font-semibold px-2.5 py-1 rounded transition";
+      });
+    }
+    ClearRentApp.renderRedactionPreview();
+  }
+
+  static page = {
+    getState() {
+      const scrubbed = ClearRentApp.getScrubbed();
+      return {
+        jurisdiction: ClearRentApp.state.jurisdiction,
+        coarseArea: ClearRentApp.state.area,
+        monthlyRent: ClearRentApp.state.monthlyRent,
+        redactedText: scrubbed.redactedText,
+        redactionCounts: scrubbed.counts,
+        peerStatus: { ...ClearRentApp.state.peerStatus },
+        hasSignedDossier: Boolean(ClearRentApp.state.dossier),
+        dossierSha256: ClearRentApp.state.dossier?.integrity.sha256 || null,
+        peers: Object.values(PEERS).map((p) => ({ name: p.name, origin: p.origin, networkUrl: p.networkUrl })),
+      };
+    },
+    scrubSample(text) { return scrubPii(text, [ClearRentApp.state.tenantName]); },
+    async runPeerCheck() { return ClearRentApp.runFullCheck({ skipModal: true }); },
+    async verifyDossier() { return ClearRentApp.verifyCurrent(); },
+  };
+
+  static bindUI() {
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = btn.getAttribute("data-tab");
+        document.querySelectorAll(".nav-item").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("border-primary", active);
+          b.classList.toggle("text-primary", active);
+          b.classList.toggle("border-transparent", !active);
+          b.classList.toggle("text-on-surface-variant", !active);
+        });
+        document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + t));
+      });
+    });
+
+    const sync = () => {
+      ClearRentApp.state.jurisdiction = document.getElementById("in-jur").value;
+      ClearRentApp.state.area = document.getElementById("in-area").value;
+      ClearRentApp.state.monthlyRent = Number(document.getElementById("in-rent").value || 0);
+      ClearRentApp.state.tenantName = document.getElementById("in-name").value;
+      ClearRentApp.state.rawLease = document.getElementById("in-lease").value;
+      ClearRentApp.renderRedactionPreview();
+    };
+    ["in-jur", "in-area", "in-rent", "in-name", "in-lease"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", sync);
+    });
+    document.getElementById("in-jur").addEventListener("change", (e) => {
+      ClearRentApp.state.jurisdiction = e.target.value;
+    });
+
+    document.getElementById("btn-sample-ca").addEventListener("click", () => ClearRentApp.loadSample("US-CA", "btn-sample-ca"));
+    document.getElementById("btn-sample-ny").addEventListener("click", () => ClearRentApp.loadSample("US-NY", "btn-sample-ny"));
+    document.getElementById("btn-sample-uk").addEventListener("click", () => ClearRentApp.loadSample("GB-ENG", "btn-sample-uk"));
+    document.getElementById("btn-ping").addEventListener("click", () => ClearRentApp.pingPeers());
+    document.getElementById("btn-run").addEventListener("click", () => ClearRentApp.runFullCheck());
+    document.getElementById("btn-verify").addEventListener("click", () => ClearRentApp.verifyCurrent());
+    document.getElementById("btn-tamper").addEventListener("click", () => ClearRentApp.tamperCurrent());
+    document.getElementById("btn-export").addEventListener("click", () => ClearRentApp.exportCurrent());
+    document.getElementById("btn-verify-inline").addEventListener("click", () => ClearRentApp.verifyCurrent());
+    document.getElementById("btn-tamper-inline").addEventListener("click", () => ClearRentApp.tamperCurrent());
+    document.getElementById("btn-export-inline").addEventListener("click", () => ClearRentApp.exportCurrent());
+
+    const fileInput = document.getElementById("in-file");
+    if (fileInput) {
+      fileInput.addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          ClearRentApp.state.rawLease = String(reader.result || "");
+          document.getElementById("in-lease").value = ClearRentApp.state.rawLease;
+          ClearRentApp.renderRedactionPreview();
+          ClearRentApp.log("Local file loaded", "Local Only", `${f.name} (${f.size} bytes) — never uploaded`, "ok");
+        };
+        reader.readAsText(f);
+      });
+    }
+
+    ClearRentApp.renderRedactionPreview();
+  }
+}
+
+if (typeof document !== "undefined") {
+  ClearRentApp.bindUI();
+}

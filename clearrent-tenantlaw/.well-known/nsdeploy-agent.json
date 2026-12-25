@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "statutebook_tenantlaw",
+  "front_man": "statutebook_assistant",
+  "available": false,
+  "reason": "Static browser bundle."
+}

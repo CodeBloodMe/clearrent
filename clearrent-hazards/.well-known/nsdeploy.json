@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "geoguard_hazards",
+      "front_man": "geoguard_assistant",
+      "aliases": [
+        "geoguard_hazards",
+        "geoguard_assistant"
+      ],
+      "url": "geoguard_hazards"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

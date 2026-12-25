@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearRent — Privacy-First Rental Lease Auditor &amp; Neighborhood Truth Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23153b2e'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='serif' font-size='36' fill='white'>C</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "surface-tint": "#406657",
+            "secondary-fixed-dim": "#e8c086",
+            "on-secondary-fixed": "#281800",
+            "on-tertiary-fixed": "#001e2f",
+            "surface": "#fcf9f2",
+            "background": "#fcf9f2",
+            "surface-container-low": "#f6f3ec",
+            "surface-container": "#f1eee7",
+            "surface-container-high": "#ebe8e1",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#717974",
+            "outline-variant": "#d5d2c8",
+            "primary": "#00251a",
+            "primary-container": "#153b2e",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#c2ecd9",
+            "primary-fixed-dim": "#a7cfbd",
+            "on-primary-fixed": "#002116",
+            "secondary": "#775928",
+            "secondary-container": "#ffd79b",
+            "on-surface": "#1c1c18",
+            "on-surface-variant": "#414844",
+            "tertiary-fixed": "#c9e6ff",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "brass": "#b08d57"
+          },
+          fontFamily: {
+            serif: ["Newsreader", "Georgia", "serif"],
+            sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #fcf9f2; color: #1c1c18; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; vertical-align: middle; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    .dot { width: 8px; height: 8px; border-radius: 9999px; background: #c1c8c3; display: inline-block; flex-shrink: 0; }
+    .dot.live { background: #16a34a; }
+    .dot.err { background: #ba1a1a; }
+    .pii-chip { background: #ffd79b; color: #281800; border: 1px solid #e8c086; padding: 1px 5px; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 500; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(21, 59, 46, 0.35); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    #agent-app { min-height: 460px; }
+    .trace-item { display: grid; grid-template-columns: 74px 1fr auto; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #e3ded3; align-items: start; font-size: 13px; }
+    .trace-item:last-child { border-bottom: 0; }
+    .trace-item.blocked { background: #ffdad6; }
+    .trace-item.consent { background: #fef7e6; }
+    .trace-item.bridge { background: #f0f6fa; }
+    .trace-time { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #717974; padding-top: 2px; }
+    .trace-meta { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #414844; word-break: break-all; margin-top: 2px; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+
+  <!-- 1. Top Navigation Bar (Stitch Architectural Ledger) -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-40">
+    <div class="flex flex-wrap justify-between items-center w-full max-w-7xl mx-auto px-6 py-3 gap-4">
+      <div class="flex items-center gap-8">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center border border-primary">
+            <span class="material-symbols-outlined text-[18px]">shield_lock</span>
+          </div>
+          <span class="font-serif text-[26px] leading-none text-primary font-medium tracking-tight">ClearRent</span>
+        </div>
+        <nav class="flex items-center gap-6" role="tablist">
+          <button class="nav-item active font-sans text-sm font-semibold pb-1 border-b-2 border-primary text-primary transition-all" type="button" data-tab="check">Lease Check</button>
+          <button class="nav-item font-sans text-sm font-semibold pb-1 border-b-2 border-transparent text-on-surface-variant hover:text-primary transition-all flex items-center gap-1.5" type="button" data-tab="proof">
+            Proof &amp; Trace
+            <span id="trace-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-surface-container border border-outline-variant font-mono text-[10px] text-on-surface">0</span>
+          </button>
+          <button class="nav-item font-sans text-sm font-semibold pb-1 border-b-2 border-transparent text-on-surface-variant hover:text-primary transition-all" type="button" data-tab="copilot">AI Copilot</button>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="hidden xl:flex items-center gap-2.5 bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 font-mono text-[11px] text-on-surface-variant tabular-nums">
+          <a class="flex items-center gap-1.5 hover:text-primary" href="../clearrent-tenantlaw/" target="_blank" rel="noopener"><span class="dot" id="dot-tenantlaw"></span>StatuteBook</a>
+          <span class="text-outline-variant">|</span>
+          <a class="flex items-center gap-1.5 hover:text-primary" href="../clearrent-hazards/" target="_blank" rel="noopener"><span class="dot" id="dot-hazards"></span>GeoGuard</a>
+          <span class="text-outline-variant">|</span>
+          <a class="flex items-center gap-1.5 hover:text-primary" href="../clearrent-livability/" target="_blank" rel="noopener"><span class="dot" id="dot-livability"></span>WalkScope</a>
+          <span class="text-outline-variant">|</span>
+          <span id="peer-count" class="text-primary font-semibold">0 / 3</span>
+        </div>
+        <button id="btn-ping" class="bg-surface-container-lowest border border-outline-variant text-primary font-semibold text-sm px-3.5 py-2 rounded-lg hover:bg-surface-container-low transition flex items-center gap-1.5" type="button">
+          <span class="material-symbols-outlined text-[16px]">hub</span>
+          <span>Ping Bridges</span>
+        </button>
+        <button id="btn-run" class="bg-primary-container text-on-primary font-semibold text-sm px-4 py-2 rounded-lg hover:bg-primary transition flex items-center gap-1.5" type="button">
+          <span class="material-symbols-outlined text-[16px]">verified_user</span>
+          <span>Run Verified Peer Check</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <!-- TAB 1: LEASE CHECK -->
+    <div id="pane-check" class="pane active space-y-8">
+
+      <!-- 2. Compact Architectural Hero Strip -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-outline-variant">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 bg-surface-container-low border border-outline-variant rounded-md px-2.5 py-1 mb-3">
+            <span class="material-symbols-outlined text-[14px] text-secondary">lock</span>
+            <span class="font-semibold text-[11px] tracking-wider uppercase text-on-surface-variant">Zero-Knowledge Lease Auditor · Local Redaction Engine</span>
+          </div>
+          <h1 class="font-serif text-[36px] sm:text-[42px] leading-[1.12] text-primary font-medium tracking-tight">
+            Inspect any lease before signing — zero PII leaves your browser
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3.5 shadow-[0_1px_2px_rgba(21,59,46,0.04)]">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-surface-container text-primary font-mono text-[11px] font-semibold flex items-center justify-center border border-outline-variant">1</span>
+            <span class="text-xs font-semibold text-on-surface">Paste Locally</span>
+          </div>
+          <span class="material-symbols-outlined text-[15px] text-outline">arrow_forward</span>
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-surface-container text-primary font-mono text-[11px] font-semibold flex items-center justify-center border border-outline-variant">2</span>
+            <span class="text-xs font-semibold text-on-surface">Strip PII in <code class="font-mono text-[11px] text-primary bg-surface-container px-1 py-0.5 rounded">sly_data</code></span>
+          </div>
+          <span class="material-symbols-outlined text-[15px] text-outline">arrow_forward</span>
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-primary-container text-on-primary font-mono text-[11px] font-semibold flex items-center justify-center">3</span>
+            <span class="text-xs font-semibold text-primary">Verify Across 3 Origins</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Interactive Split-Pane Lease Workbench -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Card: Local Lease Input -->
+        <div class="lg:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-primary">laptop_mac</span>
+                <h2 class="text-[15px] font-semibold text-primary">Local Lease Input — Stays in Browser</h2>
+              </div>
+              <div class="inline-flex bg-surface-container-low border border-outline-variant rounded-md p-0.5" role="group" title="Optional fictional test fixtures — or upload/paste your own real lease">
+                <button id="btn-sample-ca" class="sample-btn text-on-surface-variant hover:text-primary text-[11px] font-semibold px-2 py-1 rounded transition" type="button">Test CA</button>
+                <button id="btn-sample-ny" class="sample-btn text-on-surface-variant hover:text-primary text-[11px] font-semibold px-2 py-1 rounded transition" type="button">Test NY</button>
+                <button id="btn-sample-uk" class="sample-btn text-on-surface-variant hover:text-primary text-[11px] font-semibold px-2 py-1 rounded transition" type="button">Test UK</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="in-jur">Jurisdiction</label>
+                <select id="in-jur" class="w-full bg-surface-container-lowest border border-outline-variant rounded-md px-2.5 py-1.5 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option value="US-CA">California, USA</option>
+                  <option value="US-NY">New York, USA</option>
+                  <option value="US-TX">Texas, USA</option>
+                  <option value="US-WA">Washington, USA</option>
+                  <option value="GB-ENG">England, UK</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="in-rent">Monthly Rent</label>
+                <input id="in-rent" type="number" min="100" max="50000" step="50" class="w-full bg-surface-container-lowest border border-outline-variant rounded-md px-2.5 py-1.5 text-sm text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="in-area">Coarse Area</label>
+                <input id="in-area" type="text" placeholder="Mission District, San Francisco, CA" class="w-full bg-surface-container-lowest border border-outline-variant rounded-md px-2.5 py-1.5 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="in-name">Private Name (Blocked)</label>
+                <input id="in-name" type="text" class="w-full bg-surface-container-lowest border border-outline-variant rounded-md px-2.5 py-1.5 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1 gap-2 flex-wrap">
+                <label class="text-xs font-semibold text-on-surface-variant" for="in-lease">Your Real Lease Text (or load a fictional test fixture above)</label>
+                <div class="flex items-center gap-2">
+                  <label for="in-file" class="cursor-pointer font-mono text-[11px] text-primary bg-surface-container-low border border-outline-variant rounded px-2 py-0.5 hover:bg-surface-container">Upload .txt / .md</label>
+                  <input id="in-file" type="file" accept=".txt,.md,.text" class="hidden" />
+                  <span class="font-mono text-[11px] text-on-surface-variant">Local Only</span>
+                </div>
+              </div>
+              <textarea id="in-lease" rows="10" placeholder="Paste your real residential lease agreement or upload a .txt file here. Your text stays strictly in browser memory and is scrubbed before any cross-origin check." class="w-full bg-surface-container-low border border-outline-variant rounded-md p-3.5 font-mono text-[12px] text-on-surface leading-relaxed focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-outline-variant">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="in-auto-consent" type="checkbox" class="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
+              <span class="text-xs text-on-surface-variant">Auto-approve sanitized outbound payload to verified peers</span>
+            </label>
+            <span class="font-mono text-[11px] text-surface-tint font-medium">sly_data: active</span>
+          </div>
+        </div>
+
+        <!-- Right Card: Outbound Sanitized Copy -->
+        <div class="lg:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-surface-tint">visibility_off</span>
+                <h2 class="text-[15px] font-semibold text-primary">Outbound Sanitized Copy — What Peers See</h2>
+              </div>
+              <span id="scrub-badge" class="inline-flex items-center gap-1.5 bg-primary-fixed border border-primary-fixed-dim text-on-primary-fixed rounded-md px-2.5 py-1 text-xs font-semibold">
+                0 PII stripped
+              </span>
+            </div>
+
+            <div id="redacted-preview" class="bg-surface-container-low border border-outline-variant rounded-md p-4 font-mono text-[12px] text-on-surface leading-relaxed whitespace-pre-wrap break-words max-h-[360px] overflow-y-auto"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-outline-variant text-xs text-on-surface-variant">
+            <span>Coarse location retained for GeoGuard &amp; WalkScope</span>
+            <span id="payload-size" class="font-mono text-[11px]">Payload: —</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Stage (revealed dynamically after real peer bridge calls) -->
+      <div id="results-section" style="display:none;" class="space-y-8">
+        <!-- 4. Executive Verdict Trio -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Statutory Audit</span>
+                <h3 id="v-law" class="font-serif text-[26px] leading-tight text-error mt-1">—</h3>
+              </div>
+              <div class="w-9 h-9 rounded-md bg-error-container text-on-error-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">gavel</span>
+              </div>
+            </div>
+            <p id="v-law-sub" class="text-[13px] text-on-surface-variant">—</p>
+            <div class="space-y-1.5">
+              <div class="flex justify-between font-mono text-[11px] text-on-surface-variant">
+                <span>Severity</span>
+                <span id="v-law-meta" class="text-error">—</span>
+              </div>
+              <div class="w-full h-2 bg-surface-container rounded-full overflow-hidden flex" id="v-law-bar">
+                <div class="bg-error h-full" style="width:60%"></div>
+                <div class="bg-secondary h-full" style="width:20%"></div>
+                <div class="bg-surface-tint h-full" style="width:20%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Live Hazards — Open-Meteo &amp; USGS</span>
+                <h3 id="v-haz" class="font-serif text-[26px] leading-tight text-primary mt-1">—</h3>
+              </div>
+              <div class="w-9 h-9 rounded-md bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">air</span>
+              </div>
+            </div>
+            <p id="v-haz-sub" class="text-[13px] text-on-surface-variant tabular-nums">—</p>
+            <div class="space-y-1.5">
+              <div class="flex justify-between font-mono text-[11px] text-on-surface-variant">
+                <span>Air Quality Index</span>
+                <span id="v-aqi-ratio" class="text-surface-tint">—</span>
+              </div>
+              <div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                <div id="v-aqi-bar" class="bg-surface-tint h-full rounded-full" style="width:15%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">800m Walkability — OpenStreetMap</span>
+                <h3 id="v-walk" class="font-serif text-[26px] leading-tight text-primary mt-1">—</h3>
+              </div>
+              <div class="w-9 h-9 rounded-md bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]">directions_walk</span>
+              </div>
+            </div>
+            <p id="v-walk-sub" class="text-[13px] text-on-surface-variant">—</p>
+            <div class="flex items-center gap-4 text-[11px] font-mono text-on-surface-variant">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary-container"></span>Transit</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-surface-tint"></span>Grocery</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-secondary"></span>Parks</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Statutory Findings Ledger -->
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-[28px] leading-tight text-primary font-medium">Statutory Findings Ledger</h2>
+              <p class="text-sm text-on-surface-variant">Verified by StatuteBook (:8203) via sandboxed ActionBridgeClient · Educational, not legal advice.</p>
+            </div>
+            <span id="findings-count-chip" class="font-mono text-[11px] bg-surface-container-lowest border border-outline-variant rounded-md px-2.5 py-1 text-on-surface-variant">0 Clauses Audited</span>
+          </div>
+          <div id="findings-list" class="space-y-3"></div>
+        </section>
+
+        <!-- 6. Live Neighborhood & Hazard Telemetry Table -->
+        <section class="space-y-4">
+          <div>
+            <h2 class="font-serif text-[28px] leading-tight text-primary font-medium">Live Neighborhood &amp; Hazard Telemetry</h2>
+            <p class="text-sm text-on-surface-variant">Real-time environmental &amp; walkability readings fetched through GeoGuard (:8201) and WalkScope (:8202).</p>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-surface-container border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+                <tr>
+                  <th class="px-5 py-3">Category</th>
+                  <th class="px-5 py-3">Live Reading</th>
+                  <th class="px-5 py-3">Source</th>
+                  <th class="px-5 py-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="env-table" class="divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. Compact Cryptographic Trust Footer Card -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-center text-brass">
+              <span class="material-symbols-outlined text-[22px]">workspace_premium</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <strong class="text-sm font-semibold text-primary">Signed with ECDSA P-256 + SHA-256</strong>
+                <span id="seal-pill" class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim">VALID</span>
+              </div>
+              <div id="inline-digest" class="font-mono text-[11px] text-on-surface-variant mt-0.5">sha256: pending</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-verify-inline" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary transition" type="button">Verify Signature</button>
+            <button id="btn-tamper-inline" class="bg-surface-container-lowest border border-outline-variant text-error text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-error-container/40 transition" type="button">Simulate Tampering</button>
+            <button id="btn-export-inline" class="bg-surface-container-lowest border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container-low transition" type="button">Download Signed JSON</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: PROOF & TRACE -->
+    <div id="pane-proof" class="pane space-y-6">
+      <div>
+        <h1 class="font-serif text-[36px] text-primary font-medium leading-tight">Proof &amp; Wire Trace</h1>
+        <p class="text-sm text-on-surface-variant mt-1">Inspect the ECDSA P-256 signed verification dossier and every sandboxed <code>MessageChannel</code> bridge call.</p>
+      </div>
+
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-[15px] font-semibold text-primary">ECDSA P-256 + SHA-256 Verification Dossier</h3>
+            <p class="text-xs text-on-surface-variant">Mutate a single field to verify the cryptographic signature rejects tampering.</p>
+          </div>
+          <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant text-brass font-semibold">Tamper-Evident</span>
+        </div>
+        <div class="p-6 space-y-4">
+          <pre id="dossier-box" class="bg-surface-container-low border border-outline-variant rounded-md p-4 font-mono text-[12px] text-on-surface overflow-x-auto">No signed dossier yet. Run a Verified Peer Check on the Lease Check tab.</pre>
+          <div class="flex gap-2 flex-wrap">
+            <button id="btn-verify" class="bg-surface-container-lowest border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container-low disabled:opacity-45" type="button" disabled>Verify Signature</button>
+            <button id="btn-tamper" class="bg-surface-container-lowest border border-outline-variant text-error text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-error-container/40 disabled:opacity-45" type="button" disabled>Simulate Tampering</button>
+            <button id="btn-export" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary disabled:opacity-45" type="button" disabled>Download Signed JSON</button>
+          </div>
+          <div id="sig-status" class="text-sm font-semibold"></div>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+          <div>
+            <h3 class="text-[15px] font-semibold text-primary">Action Bridge Wire Trace</h3>
+            <p class="text-xs text-on-surface-variant">Live log of iframe handshakes, exposed catalogs, and consent decisions.</p>
+          </div>
+          <span class="font-mono text-[11px] text-on-surface-variant">MessageChannel</span>
+        </div>
+        <div id="trace-log">
+          <div class="trace-item">
+            <span class="trace-time">READY</span>
+            <div><strong>ClearRent firewall initialized</strong><div class="trace-meta">Calls execute via sandboxed hidden-iframe ActionBridgeClient — zero hub shortcuts.</div></div>
+            <span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Idle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AI COPILOT -->
+    <div id="pane-copilot" class="pane space-y-6">
+      <div>
+        <h1 class="font-serif text-[36px] text-primary font-medium leading-tight">AI Copilot</h1>
+        <p class="text-sm text-on-surface-variant mt-1">Chat across ClearRent and all three linked Open Agentic Web peers using your own Otari or OpenRouter key.</p>
+      </div>
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+          <h3 class="text-[15px] font-semibold text-primary">Open Agentic Web Runtime</h3>
+          <span id="assistant-status" class="font-mono text-[11px] text-on-surface-variant">Loading runtime…</span>
+        </div>
+        <div id="agent-app"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-outline-variant mt-8 py-6">
+    <div class="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-on-surface-variant">
+      <span>ClearRent — Privacy-first rental lease auditor built for the Open Agentic Web Challenge.</span>
+      <div class="flex items-center gap-5 font-mono text-[11px]">
+        <a href="agent-manifest.json" target="_blank" class="hover:text-primary">agent-manifest.json</a>
+        <a href="clearrent_hub.network.json" target="_blank" class="hover:text-primary">clearrent_hub.network.json</a>
+        <a href="bridge/action-bridge.html" target="_blank" class="hover:text-primary">action-bridge</a>
+        <a href="lib/clearrent-scrub.js" target="_blank" class="hover:text-primary">clearrent-scrub.js</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Consent Dialog -->
+  <div class="modal-bg" id="consent-bg" role="dialog" aria-modal="true">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl max-w-lg w-full shadow-[0_16px_48px_rgba(21,59,46,0.16)] overflow-hidden">
+      <div class="px-6 pt-5 pb-3 border-b border-outline-variant">
+        <span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-secondary-container text-on-secondary-fixed border border-secondary-fixed-dim">Cross-Origin Action Bridge</span>
+        <h3 id="consent-title" class="text-[17px] font-semibold text-primary mt-2">Invoke peer?</h3>
+        <p id="consent-desc" class="text-xs text-on-surface-variant mt-0.5"></p>
+      </div>
+      <div class="px-6 py-4 space-y-3">
+        <pre id="consent-payload" class="bg-surface-container-low border border-outline-variant rounded-md p-3 font-mono text-[11px] max-h-48 overflow-auto"></pre>
+        <div id="consent-blocked" class="bg-error-container text-on-error-container px-3 py-2 rounded-md font-mono text-[11px]"></div>
+      </div>
+      <div class="px-6 py-3 bg-surface-container-low border-t border-outline-variant flex justify-end gap-2">
+        <button id="consent-no" class="bg-surface-container-lowest border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container" type="button">Deny</button>
+        <button id="consent-yes" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary" type="button">Approve Bridge Call</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>

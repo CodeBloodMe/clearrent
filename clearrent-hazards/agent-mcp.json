@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "geoguard_hazards",
+  "front_man": "geoguard_assistant",
+  "available": false,
+  "reason": "Static browser bundle."
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "walkscope_livability",
+      "front_man": "walkscope_assistant",
+      "aliases": [
+        "walkscope_livability",
+        "walkscope_assistant"
+      ],
+      "url": "walkscope_livability"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

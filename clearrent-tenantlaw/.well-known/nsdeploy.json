@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "statutebook_tenantlaw",
+      "front_man": "statutebook_assistant",
+      "aliases": [
+        "statutebook_tenantlaw",
+        "statutebook_assistant"
+      ],
+      "url": "statutebook_tenantlaw"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

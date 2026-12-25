@@ -1,0 +1,61 @@
+{
+  "brand": "ClearRent",
+  "networks": [
+    {
+      "name": "clearrent_hub",
+      "front_man": "clearrent_planner",
+      "hocon": "./clearrent_hub.network.json",
+      "description": "Privacy-first lease auditor and neighborhood verifier coordinating three live peer action bridges.",
+      "tags": ["agentified-website", "renters", "privacy", "legal-tech", "federated"],
+      "sample_queries": [
+        "Run the verified peer check on my current lease and summarize red flags.",
+        "Ask StatuteBook what the maximum security deposit is in New York.",
+        "Ask GeoGuard to check air quality and recent earthquakes in San Francisco, CA.",
+        "Ask WalkScope about 800m walkability near Astoria, Queens, NY."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://codebloodme.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the three ClearRent peer origins after visitor consent."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "clearrent_hub",
+    "front_man": "clearrent_planner",
+    "available": false,
+    "reason": "Static browser bundle."
+  },
+  "theme": { "primary": "#143f35" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "clearrent_hub", "front_man": "clearrent_planner", "aliases": ["clearrent_hub", "clearrent_planner"], "url": "clearrent_hub" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_workspace_state", "scrub_text", "run_peer_check", "verify_dossier"]
+  }
+}

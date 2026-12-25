@@ -1,0 +1,53 @@
+{
+  "brand": "GeoGuard Hazard Desk",
+  "networks": [
+    {
+      "name": "geoguard_hazards",
+      "front_man": "geoguard_assistant",
+      "hocon": "./geoguard_hazards.network.json",
+      "description": "Public environmental and seismic hazard oracle backed by live Open-Meteo and USGS APIs.",
+      "tags": ["agentified-website", "hazards", "air-quality", "usgs", "public-peer"],
+      "sample_queries": [
+        "Check environmental and earthquake hazards near San Francisco, CA.",
+        "What public data sources do you use?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": { "mode": "closed", "deny_origins": [], "note": "Public read-only oracle; callable by any origin via action bridge." },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "geoguard_hazards",
+    "front_man": "geoguard_assistant",
+    "available": false,
+    "reason": "Static browser bundle."
+  },
+  "theme": { "primary": "#143f35" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "geoguard_hazards", "front_man": "geoguard_assistant", "aliases": ["geoguard_hazards", "geoguard_assistant"], "url": "geoguard_hazards" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["list_data_sources", "check_hazards"]
+  }
+}

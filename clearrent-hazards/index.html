@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GeoGuard Hazard Desk — Live Air, Weather &amp; Seismic Peer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="peer-nav">
+    <div class="topbar-title">
+      <span class="brand-icon" style="width:22px;height:22px;font-size:11px;">G</span>
+      <strong>GeoGuard Hazard Desk</strong>
+      <span class="topbar-sep">/</span>
+      <span class="topbar-sub">Public Oracle :8201</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn btn-secondary btn-sm" href="agent-manifest.json" target="_blank">manifest</a>
+      <a class="btn btn-primary btn-sm" href="../clearrent-hub/">← ClearRent Hub</a>
+    </div>
+  </header>
+  <main class="peer-shell">
+    <div class="page-head">
+      <div>
+        <h1>Live air quality, heat &amp; seismic checks</h1>
+        <p>Queries OpenStreetMap Nominatim, Open-Meteo Air Quality &amp; Forecast, and the USGS Earthquake Catalog directly in the browser (<code>callerOrigins: ["*"]</code>).</p>
+      </div>
+      <span class="badge badge-green">Live CORS APIs</span>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Test Live Hazard Lookup</h3><span class="badge badge-neutral">check_hazards</span></div>
+      <div class="card-body" style="display:grid; gap:12px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="in-area" type="text" value="San Francisco, CA" style="max-width:340px;" />
+          <button id="btn-check" class="btn btn-primary" type="button">Check Hazards</button>
+        </div>
+        <pre class="redacted-box" id="out">Click Check Hazards to query live APIs.</pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>GeoGuard Agent Runtime</h3><span class="badge badge-neutral" id="assistant-status">Loading…</span></div>
+      <div id="agent-app"></div>
+    </div>
+  </main>
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>

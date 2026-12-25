@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "walkscope_livability",
+  "front_man": "walkscope_assistant",
+  "available": false,
+  "reason": "Static browser bundle."
+}

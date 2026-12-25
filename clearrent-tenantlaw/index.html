@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StatuteBook Tenant Law Desk — Verbatim Statutory Peer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="peer-nav">
+    <div class="topbar-title">
+      <span class="brand-icon" style="width:22px;height:22px;font-size:11px;">S</span>
+      <strong>StatuteBook Tenant Law Desk</strong>
+      <span class="topbar-sep">/</span>
+      <span class="topbar-sub">Public Oracle :8203</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn btn-secondary btn-sm" href="rules.json" target="_blank">rules.json</a>
+      <a class="btn btn-primary btn-sm" href="../clearrent-hub/">← ClearRent Hub</a>
+    </div>
+  </header>
+  <main class="peer-shell">
+    <div class="page-head">
+      <div>
+        <h1>Lease clauses checked against verbatim statutes</h1>
+        <p>Deterministic rule checks for California, New York, Texas, Washington, and England — every finding cites official legislation and pins <code>rules.json</code> with SHA-256.</p>
+      </div>
+      <span class="badge badge-neutral" id="rules-hash">rules.json</span>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Test Redacted Clause Audit</h3><span class="badge badge-neutral">audit_lease_clauses</span></div>
+      <div class="card-body" style="display:grid; gap:12px;">
+        <div class="field"><label class="field-lbl" for="in-jur">Jurisdiction</label><select id="in-jur"></select></div>
+        <div class="field"><label class="field-lbl" for="in-text">Redacted Lease Text</label><textarea id="in-text">Monthly rent is $3,200. Security deposit is $6,400, refundable within 45 days after move-out. Application fee is $95. Tenant agrees to waive all statutory rights and landlord may enter at any time without notice.</textarea></div>
+        <button id="btn-audit" class="btn btn-primary" type="button" style="width:fit-content;">Audit Clauses</button>
+        <pre class="redacted-box" id="out">Click Audit Clauses to run deterministic statutory checks.</pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>StatuteBook Agent Runtime</h3><span class="badge badge-neutral" id="assistant-status">Loading…</span></div>
+      <div id="agent-app"></div>
+    </div>
+  </main>
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>

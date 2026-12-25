@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "geoguard_hazards"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
