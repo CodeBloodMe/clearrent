@@ -16,11 +16,12 @@ Renters can't paste an unredacted lease (containing their name, SSN, passport, p
 | **ClearRent Hub** (`clearrent-hub/`) | `http://127.0.0.1:8200` | Client-side PII scrubber, `ActionBridgeClient` orchestrator, ECDSA P-256 dossier signer, BYOK AI Copilot | `get_workspace_state`, `scrub_text`, `run_peer_check`, `verify_dossier` |
 | **GeoGuard Hazard Desk** (`clearrent-hazards/`) | `http://127.0.0.1:8201` | **Live** OpenStreetMap Nominatim + Open-Meteo Air Quality/Weather + USGS Earthquakes (M2.5+, 150 km / 365d) | `list_data_sources`, `check_hazards` (`callerOrigins: ["*"]`) |
 | **WalkScope Desk** (`clearrent-livability/`) | `http://127.0.0.1:8202` | **Live** OpenStreetMap Overpass 800m amenity count (transit, grocery, clinic, park, school) | `list_categories`, `check_livability` (`callerOrigins: ["*"]`) |
-| **StatuteBook Desk** (`clearrent-tenantlaw/`) | `http://127.0.0.1:8203` | Verbatim residential statutes (`US-CA`, `US-NY`, `US-TX`, `US-WA`, `GB-ENG`) with official `.gov`/`.gov.uk` URLs + deterministic clause auditing | `list_jurisdictions`, `get_rules`, `audit_lease_clauses` (`callerOrigins: ["*"]`) |
+| **StatuteBook Desk** (`clearrent-tenantlaw/`) | `http://127.0.0.1:8203` | **12 real jurisdictions** with verbatim official statutes & `.gov`/`.gov.uk`/`ontario.ca`/`legislation.nsw.gov.au` URLs (`US-CA`, `US-NY`, `US-MA`, `US-NJ`, `US-IL`, `US-FL`, `US-CO`, `US-TX`, `US-WA`, `GB-ENG`, `CA-ON`, `AU-NSW`) | `list_jurisdictions`, `get_rules`, `audit_lease_clauses` (`callerOrigins: ["*"]`) |
 
 ### Reusable Open-Source Community Library
 - **`clearrent-hub/lib/clearrent-scrub.js`** — Zero-dependency ES module (works in both Browser & Node.js 22+) providing:
-  - `scrubPii(text, customTerms)` & `assertNoPiiLeak(text, secretTerms)`
+  - `scrubPii(text, customTerms)` & `assertNoPiiLeak(text, secretTerms)` (name, SSN, UK NI, credit card, email, phone, IBAN, account/routing/sort code, passport, unit/apt/flat, UK postcode, street address)
+  - `detectPromptInjection(text)` (override attempts, `sly_data`/key exfiltration, `<system>` spoofing, BiDi Trojan Source & zero-width invisible chars)
   - `canonicalJson(value)`, `sha256Hex(str)`, `signDossier(body)`, and `verifyDossier(dossier)` (ECDSA P-256 + SHA-256)
 
 ---
@@ -28,7 +29,7 @@ Renters can't paste an unredacted lease (containing their name, SSN, passport, p
 ## Run Locally & Test
 
 ```powershell
-# 1. Automated unit & security tests (Node 22+)
+# 1. Automated unit, security & schema tests (Node 22+ — 36 passing tests)
 node tests/run-tests.mjs
 
 # 2. Validate all 4 Open Agentic Web manifests, networks & bridges

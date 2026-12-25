@@ -173,11 +173,18 @@
               <div>
                 <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="in-jur">Jurisdiction</label>
                 <select id="in-jur" class="w-full bg-surface-container-lowest border border-outline-variant rounded-md px-2.5 py-1.5 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
-                  <option value="US-CA">California, USA</option>
-                  <option value="US-NY">New York, USA</option>
-                  <option value="US-TX">Texas, USA</option>
-                  <option value="US-WA">Washington, USA</option>
-                  <option value="GB-ENG">England, UK</option>
+                  <option value="US-CA">California, USA (USD)</option>
+                  <option value="US-NY">New York, USA (USD)</option>
+                  <option value="US-MA">Massachusetts, USA (USD)</option>
+                  <option value="US-NJ">New Jersey, USA (USD)</option>
+                  <option value="US-IL">Illinois, USA (USD)</option>
+                  <option value="US-FL">Florida, USA (USD)</option>
+                  <option value="US-CO">Colorado, USA (USD)</option>
+                  <option value="US-TX">Texas, USA (USD)</option>
+                  <option value="US-WA">Washington, USA (USD)</option>
+                  <option value="GB-ENG">England, UK (GBP)</option>
+                  <option value="CA-ON">Ontario, Canada (CAD)</option>
+                  <option value="AU-NSW">New South Wales, Australia (AUD)</option>
                 </select>
               </div>
               <div>
@@ -229,6 +236,8 @@
               </span>
             </div>
 
+            <div id="injection-warning" class="hidden bg-error-container border border-error text-on-error-container rounded-md px-3 py-2 text-xs font-mono"></div>
+            <div id="redaction-breakdown" class="flex flex-wrap gap-1.5"></div>
             <div id="redacted-preview" class="bg-surface-container-low border border-outline-variant rounded-md p-4 font-mono text-[12px] text-on-surface leading-relaxed whitespace-pre-wrap break-words max-h-[360px] overflow-y-auto"></div>
           </div>
 

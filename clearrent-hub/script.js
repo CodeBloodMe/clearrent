@@ -3,7 +3,7 @@
 // Wired 1:1 into StitchMCP's Architectural Ledger design system.
 
 import { ActionBridgeClient } from "./runtime/action-transport.js";
-import { scrubPii, assertNoPiiLeak, signDossier, verifyDossier } from "./lib/clearrent-scrub.js";
+import { scrubPii, assertNoPiiLeak, detectPromptInjection, signDossier, verifyDossier } from "./lib/clearrent-scrub.js";
 
 const IS_LOCAL = typeof location !== "undefined" && ["127.0.0.1", "localhost"].includes(location.hostname);
 const PEERS = IS_LOCAL ? {
@@ -300,14 +300,32 @@ export class ClearRentApp {
     const preview = document.getElementById("redacted-preview");
     const sz = document.getElementById("payload-size");
     const badge = document.getElementById("scrub-badge");
+    const breakdown = document.getElementById("redaction-breakdown");
+    const injWarn = document.getElementById("injection-warning");
     if (!ClearRentApp.state.rawLease.trim()) {
       preview.innerHTML = `<span class="text-on-surface-variant">Paste or upload your real lease on the left to preview live PII redaction here. Zero data is pre-filled or sent.</span>`;
       if (sz) sz.textContent = "Payload: 0.0 KB";
+      if (breakdown) breakdown.innerHTML = "";
+      if (injWarn) injWarn.classList.add("hidden");
       badge.className = "inline-flex items-center gap-1.5 bg-surface-container border border-outline-variant text-on-surface-variant rounded-md px-2.5 py-1 text-xs font-semibold";
       badge.textContent = "Waiting for lease";
       return;
     }
     const scrubbed = ClearRentApp.getScrubbed();
+    const inj = detectPromptInjection(ClearRentApp.state.rawLease);
+    if (injWarn) {
+      if (inj.clean) {
+        injWarn.classList.add("hidden");
+      } else {
+        injWarn.classList.remove("hidden");
+        injWarn.textContent = `Prompt-injection guard flagged: ${inj.flags.map((f) => f.label).join(" · ")}`;
+      }
+    }
+    if (breakdown) {
+      breakdown.innerHTML = Object.entries(scrubbed.counts)
+        .map(([k, n]) => `<span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-secondary-container text-on-secondary-fixed border border-secondary-fixed-dim">${esc(k)}: ${n}</span>`)
+        .join("");
+    }
     const leak = assertNoPiiLeak(scrubbed.redactedText, [ClearRentApp.state.tenantName]);
     const html = esc(scrubbed.redactedText).replace(/\[REDACTED_[A-Z]+\]/g, (m) => `<span class="pii-chip">${m}</span>`);
     preview.innerHTML = html;

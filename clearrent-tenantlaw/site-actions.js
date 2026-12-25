@@ -1,10 +1,12 @@
 import { StatuteBookApp } from "./script.js";
 
+const JURISDICTIONS = ["US-CA", "US-NY", "US-MA", "US-NJ", "US-IL", "US-FL", "US-CO", "US-TX", "US-WA", "GB-ENG", "CA-ON", "AU-NSW"];
+
 export class SiteActions {
   static registerActions(actions) {
     actions.register({
       name: "list_jurisdictions",
-      description: "List supported jurisdictions and the SHA-256 digest of rules.json.",
+      description: "List all 12 supported jurisdictions (USA, UK, Canada, Australia) and the SHA-256 digest of rules.json.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => StatuteBookApp.listJurisdictions(),
@@ -17,21 +19,21 @@ export class SiteActions {
         type: "object",
         additionalProperties: false,
         required: ["jurisdiction"],
-        properties: { jurisdiction: { type: "string", enum: ["US-CA", "US-NY", "US-TX", "US-WA", "GB-ENG"] } },
+        properties: { jurisdiction: { type: "string", enum: JURISDICTIONS } },
       },
       execute: (args) => StatuteBookApp.getRules(args.jurisdiction),
     });
     actions.register({
       name: "audit_lease_clauses",
-      description: "Deterministically check ALREADY-REDACTED lease text against statutory deposit, fee, return-deadline, and waiver rules. Never send PII.",
+      description: "Deterministically check ALREADY-REDACTED lease text against statutory deposit, bond, fee, return-deadline, entry-notice, and waiver rules. Never send PII.",
       effect: "read",
       inputSchema: {
         type: "object",
         additionalProperties: false,
         required: ["jurisdiction", "redacted_text"],
         properties: {
-          jurisdiction: { type: "string", enum: ["US-CA", "US-NY", "US-TX", "US-WA", "GB-ENG"] },
-          redacted_text: { type: "string", minLength: 5, maxLength: 12000 },
+          jurisdiction: { type: "string", enum: JURISDICTIONS },
+          redacted_text: { type: "string", minLength: 5, maxLength: 16000 },
           monthly_rent: { type: "number", minimum: 0, maximum: 50000 },
         },
       },

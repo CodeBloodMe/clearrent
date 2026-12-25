@@ -1,5 +1,5 @@
-// StatuteBook Tenant Law Desk — deterministic clause auditor backed by verbatim statutory rules.
-// Plain code compares lease terms against published caps; no LLM invents limits or citations.
+// StatuteBook Tenant Law Desk — deterministic clause auditor backed by 12 real jurisdictions'
+// verbatim statutory rules (USA, UK, Canada, Australia). Plain code verifies every limit & citation.
 
 export class StatuteBookApp {
   static data = null;
@@ -19,12 +19,16 @@ export class StatuteBookApp {
     const { data, sha256 } = await StatuteBookApp.load();
     return {
       ok: true,
+      version: data.version || "2.0.0",
       publisher: data.publisher,
       rulesSha256: sha256,
+      totalRules: Object.values(data.jurisdictions).reduce((sum, j) => sum + j.rules.length, 0),
       jurisdictions: Object.entries(data.jurisdictions).map(([code, j]) => ({
         code,
         label: j.label,
         currency: j.currency,
+        maxDepositMonths: j.maxDepositMonths,
+        depositReturnDays: j.depositReturnDays,
         ruleCount: j.rules.length,
       })),
     };
@@ -39,7 +43,6 @@ export class StatuteBookApp {
     return { ok: true, jurisdiction, rulesSha256: sha256, disclaimer: data.disclaimer, ...j };
   }
 
-  // Deterministic regex extraction + rule comparison on ALREADY-REDACTED lease text.
   static async auditLeaseClauses(jurisdiction, redactedText, monthlyRent = null) {
     const { data, sha256 } = await StatuteBookApp.load();
     const j = data.jurisdictions[jurisdiction];
@@ -52,7 +55,7 @@ export class StatuteBookApp {
     const findings = [];
     const ruleById = (sub) => j.rules.find((r) => r.citation.toLowerCase().includes(sub) || r.id.includes(sub)) || j.rules[0];
 
-    // 1. Detect monthly rent if not passed
+    // 1. Monthly rent detection (USD/CAD/AUD $ or GBP £)
     let rent = Number(monthlyRent || 0);
     if (!rent) {
       const mRent = text.match(/monthly\s+rent[^$£\d]{0,20}?[$£]?\s*([\d,]+(?:\.\d{1,2})?)/i)
@@ -60,44 +63,60 @@ export class StatuteBookApp {
       if (mRent) rent = Number(mRent[1].replace(/,/g, ""));
     }
 
-    // 2. Security deposit extraction (either dollar/pound amount or "X months' rent")
+    // 2. Security deposit / rental bond extraction
     let depositAmount = null;
     let depositMonths = null;
-    const mDepAmt = text.match(/security\s+deposit[^$£\d]{0,30}?[$£]\s*([\d,]+(?:\.\d{1,2})?)/i)
-      || text.match(/deposit\s+(?:of|is|:)\s*[$£]\s*([\d,]+(?:\.\d{1,2})?)/i);
+    const mDepAmt = text.match(/(?:security\s+deposit|tenancy\s+deposit|rental\s+bond)[^$£\d]{0,30}?[$£]\s*([\d,]+(?:\.\d{1,2})?)/i)
+      || text.match(/\b(?:deposit|bond)\s+(?:of|is|:)\s*[$£]\s*([\d,]+(?:\.\d{1,2})?)/i);
     if (mDepAmt) depositAmount = Number(mDepAmt[1].replace(/,/g, ""));
-    const mDepMo = text.match(/(\d+(?:\.\d+)?)\s*(?:months?|mos?\.?)\s*(?:'|’|of)?\s*rent[^.\n]{0,30}?deposit|deposit[^.\n]{0,40}?(\d+(?:\.\d+)?)\s*(?:months?|mos?\.?)\s*(?:'|’|of)?\s*rent/i);
+    const mDepMo = text.match(/(\d+(?:\.\d+)?)\s*(?:months?|mos?\.?)\s*(?:'|’|of)?\s*rent[^.\n]{0,30}?(?:deposit|bond)|(?:deposit|bond)[^.\n]{0,40}?(\d+(?:\.\d+)?)\s*(?:months?|mos?\.?)\s*(?:'|’|of)?\s*rent/i);
     if (mDepMo) depositMonths = Number(mDepMo[1] || mDepMo[2]);
-    const mDepWk = text.match(/deposit[^.\n]{0,40}?(\d+(?:\.\d+)?)\s*weeks?\s*(?:'|’|of)?\s*rent/i);
-    if (mDepWk) depositMonths = Number(mDepWk[1]) / 4.333;
+    const mDepWk = text.match(/(?:deposit|bond)[^.\n]{0,40}?(\d+(?:\.\d+)?)\s*weeks?\s*(?:'|’|of)?\s*rent/i);
+    if (mDepWk) depositMonths = Number(mDepWk[1]) / 4.3333;
 
     if (depositAmount && rent > 0 && depositMonths == null) {
       depositMonths = depositAmount / rent;
     }
 
+    // 2a. Ontario-style ban on damage/pet/cleaning deposits
+    if (j.bansDamageDeposit && /(?:damage|pet|cleaning)\s+deposit/i.test(text)) {
+      const r = ruleById("deposit") || j.rules[0];
+      findings.push({
+        id: "damage-deposit-banned",
+        severity: "fail",
+        title: "Damage / pet / cleaning deposit prohibited in " + j.label,
+        detail: j.depositExceptionNote,
+        citation: r.citation,
+        quote: r.quote,
+        sourceUrl: r.sourceUrl,
+      });
+    }
+
+    // 2b. Deposit / bond cap check
     if (j.maxDepositMonths != null && depositMonths != null) {
-      const r = ruleById("deposit");
+      const r = ruleById("cap") || ruleById("bond") || ruleById("deposit") || j.rules[0];
       const exceeds = depositMonths > j.maxDepositMonths + 0.02;
       findings.push({
         id: "deposit-cap",
         severity: exceeds ? "fail" : "pass",
         title: exceeds
-          ? `Security deposit exceeds statutory cap (${depositMonths.toFixed(2)} mo vs max ${j.maxDepositMonths} mo)`
-          : `Security deposit within statutory cap (${depositMonths.toFixed(2)} mo ≤ ${j.maxDepositMonths} mo)`,
-        detail: depositAmount && rent ? `Extracted deposit ${depositAmount.toLocaleString()} on rent ${rent.toLocaleString()}/mo. ${j.depositExceptionNote}` : j.depositExceptionNote,
+          ? `Security deposit / bond exceeds statutory cap (${depositMonths.toFixed(2)} mo vs max ${j.maxDepositMonths} mo)`
+          : `Security deposit / bond within statutory cap (${depositMonths.toFixed(2)} mo ≤ ${j.maxDepositMonths} mo)`,
+        detail: depositAmount && rent ? `Extracted amount ${depositAmount.toLocaleString()} on rent ${rent.toLocaleString()}/mo. ${j.depositExceptionNote}` : j.depositExceptionNote,
         citation: r.citation,
         quote: r.quote,
         sourceUrl: r.sourceUrl,
       });
     } else if (j.maxDepositMonths != null && depositAmount && !rent) {
+      const r = ruleById("cap") || ruleById("bond") || ruleById("deposit") || j.rules[0];
       findings.push({
         id: "deposit-cap-unknown-rent",
         severity: "warn",
         title: `Deposit detected (${depositAmount.toLocaleString()}), monthly rent needed to verify cap`,
         detail: `Enter monthly rent to check against the ${j.maxDepositMonths}-month statutory limit.`,
-        citation: ruleById("deposit").citation,
-        quote: ruleById("deposit").quote,
-        sourceUrl: ruleById("deposit").sourceUrl,
+        citation: r.citation,
+        quote: r.quote,
+        sourceUrl: r.sourceUrl,
       });
     }
 
@@ -120,8 +139,8 @@ export class StatuteBookApp {
       });
     }
 
-    // 4. Application / admin / referencing fees
-    const mAppFee = text.match(/(?:application|screening|admin(?:istrative)?|referencing)\s+fee[^$£\d]{0,25}?[$£]\s*([\d,]+(?:\.\d{1,2})?)/i);
+    // 4. Application / admin / referencing / pet / cleaning fees
+    const mAppFee = text.match(/(?:application|screening|admin(?:istrative)?|referencing|renewal|pet|cleaning)\s+fee[^$£\d]{0,25}?[$£]\s*([\d,]+(?:\.\d{1,2})?)/i);
     if (mAppFee && j.maxApplicationFee != null) {
       const fee = Number(mAppFee[1].replace(/,/g, ""));
       const r = ruleById("fees") || j.rules[0];
@@ -130,9 +149,9 @@ export class StatuteBookApp {
         id: "application-fee",
         severity: exceeds ? "fail" : "pass",
         title: exceeds
-          ? `Upfront fee exceeds statutory limit (${fee} vs max ${j.maxApplicationFee})`
-          : `Application fee within statutory limit (${fee} ≤ ${j.maxApplicationFee})`,
-        detail: `Detected application/admin/referencing fee of ${fee}.`,
+          ? `Upfront / ancillary fee exceeds statutory limit (${fee} vs max ${j.maxApplicationFee})`
+          : `Upfront fee within statutory limit (${fee} ≤ ${j.maxApplicationFee})`,
+        detail: `Detected fee of ${fee} ${j.currency}.`,
         citation: r.citation,
         quote: r.quote,
         sourceUrl: r.sourceUrl,
@@ -160,7 +179,7 @@ export class StatuteBookApp {
       });
     }
 
-    // 6. Rights waiver / "as-is" / unilateral entry red flags
+    // 6. Broad waiver of tenant rights
     const waiverHit = /waiv(?:e|es|ing)\s+(?:any|all|the)?\s*(?:tenant\s*)?(?:statutory\s*)?(?:rights|habitability|notice|remedies|trial\s+by\s+jury)/i.test(text);
     if (waiverHit) {
       const r = ruleById("waiver") || j.rules[0];
@@ -175,6 +194,7 @@ export class StatuteBookApp {
       });
     }
 
+    // 7. Entry without written advance notice
     const entryHit = /enter(?:\s+the\s+(?:premises|unit|property))?\s+at\s+any\s+time(?:\s+without\s+(?:prior\s+)?notice)?/i.test(text);
     if (entryHit) {
       const entryRule = j.rules.find((r) => r.id.includes("entry"));
@@ -191,15 +211,17 @@ export class StatuteBookApp {
       });
     }
 
-    if (lower.includes("non-refundable") && lower.includes("deposit")) {
+    // 8. Non-refundable deposit phrasing
+    if (lower.includes("non-refundable") && (lower.includes("deposit") || lower.includes("bond"))) {
+      const r = ruleById("deposit") || ruleById("bond") || j.rules[0];
       findings.push({
         id: "non-refundable-deposit",
         severity: "warn",
         title: "\"Non-refundable deposit\" language detected",
-        detail: "In many jurisdictions, money labeled as a security deposit must be refundable subject to documented deductions.",
-        citation: (ruleById("deposit") || j.rules[0]).citation,
-        quote: (ruleById("deposit") || j.rules[0]).quote,
-        sourceUrl: (ruleById("deposit") || j.rules[0]).sourceUrl,
+        detail: "In many jurisdictions, money labeled as a security deposit or bond must be refundable subject to documented deductions.",
+        citation: r.citation,
+        quote: r.quote,
+        sourceUrl: r.sourceUrl,
       });
     }
 
@@ -233,7 +255,7 @@ if (typeof document !== "undefined") {
       sel.innerHTML = Object.entries(data.jurisdictions).map(([c, j]) => `<option value="${c}">${j.label}</option>`).join("");
     }
     const h = document.getElementById("rules-hash");
-    if (h) h.textContent = "rules.json SHA-256: " + sha256;
+    if (h) h.textContent = `${Object.keys(data.jurisdictions).length} jurisdictions · SHA-256: ${sha256.slice(0, 14)}…`;
   });
   document.getElementById("btn-audit")?.addEventListener("click", async () => {
     const jur = document.getElementById("in-jur").value;
