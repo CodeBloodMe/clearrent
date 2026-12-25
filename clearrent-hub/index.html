@@ -59,10 +59,95 @@
     .dot { width: 7px; height: 7px; border-radius: 9999px; background: #c1c8c3; display: inline-block; }
     .dot.live { background: #16a34a; }
     .dot.err { background: #ba1a1a; }
-    .pii-chip { background: #ffd79b; color: #281800; border: 1px solid #e8c086; padding: 0 5px; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 500; }
+    .pii-chip { background: #ffd79b; color: #281800; border: 1px solid #e8c086; padding: 1px 5px; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 500; }
     .modal-bg { position: fixed; inset: 0; background: rgba(21, 59, 46, 0.35); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
     .modal-bg.open { display: flex; }
-    #agent-app { min-height: 440px; }
+
+    /* Architectural Ledger theme for the official Open Agentic Web Runtime */
+    #agent-app {
+      --ns-primary: #153b2e;
+      --ns-accent: #406657;
+      --ns-bg: #ffffff;
+      --ns-panelbg: #f6f3ec;
+      --ns-msgbg: #f6f3ec;
+      --ns-fg: #1c1c18;
+      --ns-muted: #4f5551;
+      --ns-border: #ded9cd;
+      --ns-header-bg: #fcf9f2;
+      --ns-header-fg: #00251a;
+      --ns-user-bg: #153b2e;
+      --ns-user-fg: #ffffff;
+      --ns-radius: 10px;
+      --ns-font: "Plus Jakarta Sans", system-ui, sans-serif;
+      min-height: 540px;
+      width: 100%;
+    }
+    #agent-app .ns-app {
+      display: flex !important;
+      flex-direction: column !important;
+      height: auto !important;
+      min-height: 540px;
+      padding: 16px !important;
+      gap: 12px !important;
+      background: #ffffff !important;
+      overflow: visible !important;
+    }
+    #agent-app .ns-main {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    #agent-app .ns-main > .ns-chat {
+      max-width: none !important;
+      min-height: 460px;
+      border-color: #ded9cd !important;
+      border-radius: 10px !important;
+      background: #fcf9f2 !important;
+    }
+    #agent-app .ns-msgs {
+      min-height: 290px;
+      max-height: 520px;
+      padding: 16px !important;
+    }
+    #agent-app .ns-inputbar {
+      background: #ffffff !important;
+      border-top-color: #ded9cd !important;
+      padding: 12px !important;
+    }
+    #agent-app .ns-inputbar input {
+      background: #fcf9f2 !important;
+      border-color: #ded9cd !important;
+      border-radius: 8px !important;
+      padding: 10px 12px !important;
+      font-size: 13.5px !important;
+    }
+    #agent-app .ns-inputbar input:focus {
+      outline: none !important;
+      border-color: #153b2e !important;
+      box-shadow: 0 0 0 1px #153b2e !important;
+    }
+    #agent-app .ns-inputbar button {
+      border-radius: 8px !important;
+      font-weight: 600 !important;
+      padding: 10px 18px !important;
+    }
+    #agent-app .ns-rail {
+      width: 100% !important;
+      border: 1px solid #ded9cd !important;
+      border-radius: 10px !important;
+      background: #f6f3ec !important;
+    }
+    #agent-app .ns-resizer { display: none !important; }
+    #agent-app .ns-settings {
+      background: #f6f3ec !important;
+      border-top-color: #ded9cd !important;
+      border-radius: 0 0 10px 10px;
+    }
+    #agent-app .ns-action-status {
+      background: #f1eee7 !important;
+      border-bottom: 1px solid #ded9cd !important;
+      color: #4f5551 !important;
+    }
+
     .trace-item { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; padding: 11px 18px; border-bottom: 1px solid #e3ded3; align-items: start; font-size: 13px; }
     .trace-item:last-child { border-bottom: 0; }
     .trace-item.blocked { background: #ffdad6; }
@@ -82,26 +167,29 @@
 </head>
 <body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
 
-  <!-- Clean, Uncluttered Header -->
-  <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-40">
-    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5">
+  <!-- Full-Width Aligned Header -->
+  <header class="bg-surface-container-lowest/95 backdrop-blur border-b border-outline-variant sticky top-0 z-40">
+    <div class="max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 shrink-0">
         <div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
           <span class="material-symbols-outlined text-[18px]">shield_lock</span>
         </div>
-        <span class="font-serif text-[24px] leading-none text-primary font-medium">ClearRent</span>
+        <div class="flex items-baseline gap-2.5">
+          <span class="font-serif text-[24px] leading-none text-primary font-medium">ClearRent</span>
+          <span class="hidden md:inline text-xs text-on-surface-variant">Private lease auditor · 3 live peer desks</span>
+        </div>
       </div>
 
       <nav class="flex items-center gap-1 bg-surface-container-low border border-outline-variant rounded-lg p-1" role="tablist">
-        <button class="nav-item active text-xs font-semibold px-3 py-1.5 rounded-md bg-white text-primary shadow-sm transition" type="button" data-tab="check">Check Lease</button>
-        <button class="nav-item text-xs font-semibold px-3 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition flex items-center gap-1.5" type="button" data-tab="proof">
+        <button class="nav-item active text-xs font-semibold px-3.5 py-1.5 rounded-md bg-white text-primary shadow-sm transition" type="button" data-tab="check">Check Lease</button>
+        <button class="nav-item text-xs font-semibold px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition flex items-center gap-1.5" type="button" data-tab="proof">
           Proof
           <span id="trace-count" class="font-mono text-[10px] px-1.5 rounded-full bg-surface-container text-on-surface">0</span>
         </button>
-        <button class="nav-item text-xs font-semibold px-3 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition" type="button" data-tab="copilot">AI Chat</button>
+        <button class="nav-item text-xs font-semibold px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition" type="button" data-tab="copilot">AI Chat</button>
       </nav>
 
-      <button id="btn-ping" class="hidden sm:inline-flex items-center gap-2 text-xs font-mono text-on-surface-variant bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 hover:border-primary hover:text-primary transition" type="button" title="Ping all 3 live public peers">
+      <button id="btn-ping" class="hidden sm:inline-flex items-center gap-2 text-xs font-mono text-on-surface-variant bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 hover:border-primary hover:text-primary transition shrink-0" type="button" title="Ping all 3 live public peers">
         <span class="flex items-center gap-1">
           <span class="dot" id="dot-tenantlaw"></span>
           <span class="dot" id="dot-hazards"></span>
@@ -112,345 +200,469 @@
     </div>
   </header>
 
-  <main class="max-w-4xl w-full mx-auto px-5 py-10 flex-1 space-y-8">
+  <main class="max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 py-6 lg:py-8 flex-1 space-y-6">
 
-    <!-- TAB 1: CHECK LEASE (SIMPLE 1-COLUMN FLOW) -->
-    <div id="pane-check" class="pane active space-y-8">
+    <!-- TAB 1: CHECK LEASE (BALANCED 2-COLUMN DESKTOP WORKSPACE) -->
+    <div id="pane-check" class="pane active space-y-6">
 
-      <!-- Calm Short Intro -->
-      <div class="text-center max-w-xl mx-auto space-y-2.5">
-        <h1 class="font-serif text-[38px] sm:text-[46px] leading-[1.08] text-primary font-medium tracking-tight">
-          Check your lease before you sign.
-        </h1>
-        <p class="text-[15px] text-on-surface-variant">
-          Your name, SSN, phone &amp; bank details stay in your browser. Three live desks check local laws, hazards, and walkability.
-        </p>
+      <!-- Compact Left-Aligned Hero Strip -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pb-1">
+        <div class="space-y-1">
+          <h1 class="font-serif text-[32px] sm:text-[38px] leading-[1.1] text-primary font-medium tracking-tight">
+            Check your lease before you sign.
+          </h1>
+          <p class="text-[14px] text-on-surface-variant">
+            Private details stay in your browser. Three live desks check 12 statutory laws, climate &amp; seismic hazards, and 800m walkability.
+          </p>
+        </div>
+        <div class="hidden xl:flex items-center gap-2 text-[11px] font-mono text-on-surface-variant shrink-0">
+          <span class="px-2.5 py-1 rounded-md bg-surface-container-lowest border border-outline-variant">1. Scrub locally</span>
+          <span>→</span>
+          <span class="px-2.5 py-1 rounded-md bg-surface-container-lowest border border-outline-variant">2. Query 3 desks</span>
+          <span>→</span>
+          <span class="px-2.5 py-1 rounded-md bg-surface-container-lowest border border-outline-variant">3. Fix &amp; prove</span>
+        </div>
       </div>
 
-      <!-- Single Focused Input Card -->
-      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-7 space-y-5 shadow-[0_2px_12px_rgba(21,59,46,0.04)]">
-        <!-- Row 1: Where & Rent -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-on-surface-variant mb-1.5" for="in-jur">State / Country</label>
-            <select id="in-jur" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
-              <option value="US-CA">California, USA</option>
-              <option value="US-NY">New York, USA</option>
-              <option value="US-MA">Massachusetts, USA</option>
-              <option value="US-NJ">New Jersey, USA</option>
-              <option value="US-IL">Illinois, USA</option>
-              <option value="US-FL">Florida, USA</option>
-              <option value="US-CO">Colorado, USA</option>
-              <option value="US-TX">Texas, USA</option>
-              <option value="US-WA">Washington, USA</option>
-              <option value="GB-ENG">England, UK</option>
-              <option value="CA-ON">Ontario, Canada</option>
-              <option value="AU-NSW">NSW, Australia</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-on-surface-variant mb-1.5" for="in-area">City or Neighborhood</label>
-            <input id="in-area" type="text" placeholder="e.g., San Francisco, CA" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-on-surface-variant mb-1.5" for="in-rent">Monthly Rent</label>
-            <input id="in-rent" type="number" min="100" max="50000" step="50" placeholder="e.g., 3200" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary" />
-          </div>
-        </div>
+      <!-- Wide 2-Column Input + Live Privacy Preview -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Row 2: Lease Text -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5 gap-2">
-            <label class="text-xs font-semibold text-on-surface-variant" for="in-lease">Paste your lease text</label>
-            <div class="flex items-center gap-3 text-xs">
-              <label for="in-file" class="cursor-pointer font-semibold text-primary hover:underline flex items-center gap-1">
-                <span class="material-symbols-outlined text-[15px]">upload_file</span>Upload .txt
+        <!-- Left (7 cols): Lease Input Card -->
+        <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5 shadow-[0_2px_12px_rgba(21,59,46,0.04)]">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant mb-1.5" for="in-jur">State / Country</label>
+              <select id="in-jur" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                <option value="US-CA">California, USA</option>
+                <option value="US-NY">New York, USA</option>
+                <option value="US-MA">Massachusetts, USA</option>
+                <option value="US-NJ">New Jersey, USA</option>
+                <option value="US-IL">Illinois, USA</option>
+                <option value="US-FL">Florida, USA</option>
+                <option value="US-CO">Colorado, USA</option>
+                <option value="US-TX">Texas, USA</option>
+                <option value="US-WA">Washington, USA</option>
+                <option value="GB-ENG">England, UK</option>
+                <option value="CA-ON">Ontario, Canada</option>
+                <option value="AU-NSW">NSW, Australia</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant mb-1.5" for="in-area">City or Neighborhood</label>
+              <input id="in-area" type="text" placeholder="e.g., San Francisco, CA" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant mb-1.5" for="in-rent">Monthly Rent</label>
+              <input id="in-rent" type="number" min="100" max="50000" step="50" placeholder="e.g., 3200" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5 gap-2">
+              <label class="text-xs font-semibold text-on-surface-variant" for="in-lease">Paste your lease text</label>
+              <label for="in-file" class="cursor-pointer text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px]">upload_file</span>Upload .txt / .md
               </label>
               <input id="in-file" type="file" accept=".txt,.md,.text" class="hidden" />
             </div>
-          </div>
-          <textarea id="in-lease" rows="6" placeholder="Paste any lease clause here (deposit, return deadline, fees, entry rules, waivers). Nothing leaves your browser unredacted." class="w-full bg-surface border border-outline-variant rounded-lg p-3.5 text-sm text-on-surface leading-relaxed focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
-          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
-            <div class="flex items-center gap-2">
-              <span>Try an example:</span>
-              <button id="btn-sample-ca" class="sample-btn underline hover:text-primary font-medium" type="button">CA</button>
-              <span>·</span>
-              <button id="btn-sample-ny" class="sample-btn underline hover:text-primary font-medium" type="button">NY</button>
-              <span>·</span>
-              <button id="btn-sample-uk" class="sample-btn underline hover:text-primary font-medium" type="button">UK</button>
-            </div>
-            <span id="payload-size" class="font-mono text-[11px]">Payload: 0.0 KB</span>
-          </div>
-        </div>
-
-        <!-- Primary CTA -->
-        <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-xs text-on-surface-variant">
-            <span class="material-symbols-outlined text-[16px] text-surface-tint">lock</span>
-            <span>Private details are stripped locally before any check runs.</span>
-          </div>
-          <button id="btn-run" class="bg-primary-container text-on-primary font-semibold text-sm px-6 py-3 rounded-lg hover:bg-primary transition flex items-center justify-center gap-2 shadow-sm" type="button">
-            <span>Check My Lease</span>
-            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-          </button>
-        </div>
-
-        <!-- Optional Collapsible Privacy Preview (keeps UI super clean!) -->
-        <details class="border-t border-outline-variant pt-4">
-          <summary class="flex items-center justify-between gap-2 text-xs font-semibold text-on-surface-variant hover:text-primary">
-            <span class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[16px]">visibility_off</span>
-              <span>Preview privacy scrubber &amp; options</span>
-            </span>
-            <span id="scrub-badge" class="inline-flex items-center gap-1 bg-surface-container border border-outline-variant text-on-surface-variant rounded-md px-2 py-0.5 text-[11px] font-semibold">Waiting for lease</span>
-          </summary>
-          <div class="mt-4 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <div>
-                <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="in-name">Extra name to block (optional)</label>
-                <input id="in-name" type="text" placeholder="Your full name" class="w-full bg-surface border border-outline-variant rounded-md px-3 py-1.5 text-sm" />
+            <textarea id="in-lease" rows="8" placeholder="Paste any lease clause here (deposit, return deadline, fees, entry rules, waivers). Nothing leaves your browser unredacted." class="w-full bg-surface border border-outline-variant rounded-lg p-3.5 text-sm text-on-surface leading-relaxed focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+              <div class="flex items-center gap-2">
+                <span>Try a fictional example:</span>
+                <button id="btn-sample-ca" class="sample-btn underline hover:text-primary font-medium" type="button">CA</button>
+                <span>·</span>
+                <button id="btn-sample-ny" class="sample-btn underline hover:text-primary font-medium" type="button">NY</button>
+                <span>·</span>
+                <button id="btn-sample-uk" class="sample-btn underline hover:text-primary font-medium" type="button">UK</button>
               </div>
-              <label class="flex items-center gap-2 cursor-pointer pb-2 text-xs text-on-surface-variant">
-                <input id="in-auto-consent" type="checkbox" class="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
-                <span>Skip per-peer confirmation popups</span>
-              </label>
+              <span id="payload-size" class="font-mono text-[11px]">Payload: 0.0 KB</span>
             </div>
-            <div id="injection-warning" class="hidden bg-error-container border border-error text-on-error-container rounded-md px-3 py-2 text-xs font-mono"></div>
-            <div id="redaction-breakdown" class="flex flex-wrap gap-1.5"></div>
-            <div id="redacted-preview" class="bg-surface-container-low border border-outline-variant rounded-md p-3.5 font-mono text-[11.5px] text-on-surface leading-relaxed whitespace-pre-wrap break-words max-h-56 overflow-y-auto"></div>
           </div>
-        </details>
-      </section>
 
-      <!-- Results Stage (appears cleanly after check) -->
-      <div id="results-section" style="display:none;" class="space-y-6">
-        <!-- 3 Simple Verdict Cards -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-outline-variant/70">
+            <div class="flex items-center gap-2 text-xs text-on-surface-variant pt-2">
+              <span class="material-symbols-outlined text-[16px] text-surface-tint">lock</span>
+              <span>Private details are stripped locally before any desk runs.</span>
+            </div>
+            <button id="btn-run" class="mt-2 bg-primary-container text-on-primary font-semibold text-sm px-6 py-2.5 rounded-lg hover:bg-primary transition flex items-center justify-center gap-2 shadow-sm shrink-0" type="button">
+              <span>Check My Lease</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Right (5 cols): Always-Visible Live Privacy Scrubber Panel -->
+        <aside class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4 shadow-[0_2px_12px_rgba(21,59,46,0.04)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-surface-tint">visibility_off</span>
+              <h2 class="text-sm font-semibold text-primary">Local Privacy Firewall</h2>
+            </div>
+            <span id="scrub-badge" class="inline-flex items-center gap-1 bg-surface-container border border-outline-variant text-on-surface-variant rounded-md px-2.5 py-1 text-[11px] font-semibold">Waiting for lease</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label class="block text-[11px] font-semibold text-on-surface-variant mb-1" for="in-name">Extra name to block (optional)</label>
+              <input id="in-name" type="text" placeholder="Your full name" class="w-full bg-surface border border-outline-variant rounded-md px-3 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-primary" />
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer pb-1.5 text-xs text-on-surface-variant">
+              <input id="in-auto-consent" type="checkbox" class="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
+              <span>Skip peer popups</span>
+            </label>
+          </div>
+
+          <div id="injection-warning" class="hidden bg-error-container border border-error text-on-error-container rounded-md px-3 py-2 text-xs font-mono"></div>
+          <div id="redaction-breakdown" class="flex flex-wrap gap-1.5"></div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-on-surface-variant mb-1">
+              <span class="font-semibold">What leaves your browser</span>
+              <span class="font-mono text-[10px]">zero raw PII</span>
+            </div>
+            <div id="redacted-preview" class="bg-surface-container-low border border-outline-variant rounded-lg p-3.5 font-mono text-[11.5px] text-on-surface leading-relaxed whitespace-pre-wrap break-words min-h-[178px] max-h-[260px] overflow-y-auto"></div>
+          </div>
+
+          <p class="text-[11px] text-on-surface-variant leading-snug">
+            Amber tags replace personal fields locally before calling StatuteBook, GeoGuard, or WalkScope. Nothing is uploaded to a server.
+          </p>
+        </aside>
+      </div>
+
+      <!-- Results Stage (full-width KPIs + balanced 2-column workspace) -->
+      <div id="results-section" style="display:none;" class="space-y-6 pt-2">
+        <!-- 4-Column KPI Summary Strip -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-1">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Lease Law Check</div>
-            <div id="v-law" class="font-serif text-[28px] leading-tight text-error">—</div>
+            <div id="v-law" class="font-serif text-[26px] leading-tight text-error">—</div>
             <div id="v-law-sub" class="text-xs text-on-surface-variant">—</div>
             <div id="v-law-meta" class="hidden"></div>
           </div>
 
           <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Est. Upfront Savings</div>
+            <div id="v-savings" class="font-serif text-[26px] leading-tight text-surface-tint tabular-nums">$0</div>
+            <div id="v-savings-sub" class="text-xs text-on-surface-variant">Above statutory caps</div>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-1">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Air &amp; Earthquakes</div>
-            <div id="v-haz" class="font-serif text-[28px] leading-tight text-primary">—</div>
+            <div id="v-haz" class="font-serif text-[26px] leading-tight text-primary">—</div>
             <div id="v-haz-sub" class="text-xs text-on-surface-variant tabular-nums">—</div>
             <div class="hidden"><span id="v-aqi-ratio"></span><div id="v-aqi-bar"></div></div>
           </div>
 
           <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-1">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">800m Walkability</div>
-            <div id="v-walk" class="font-serif text-[28px] leading-tight text-primary">—</div>
+            <div id="v-walk" class="font-serif text-[26px] leading-tight text-primary">—</div>
             <div id="v-walk-sub" class="text-xs text-on-surface-variant">—</div>
           </div>
         </section>
 
-        <!-- Clean Findings List -->
-        <section class="space-y-3">
-          <div class="flex items-baseline justify-between">
-            <h2 class="font-serif text-[26px] text-primary font-medium">What we found</h2>
-            <span id="findings-count-chip" class="text-xs text-on-surface-variant font-mono"></span>
+        <!-- Main 2-Column Audit Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Left (7 cols): Findings + Live Neighborhood Data -->
+          <div class="lg:col-span-7 space-y-6">
+            <section class="space-y-3">
+              <div class="flex items-baseline justify-between">
+                <h2 class="font-serif text-[26px] text-primary font-medium">What we found</h2>
+                <span id="findings-count-chip" class="text-xs text-on-surface-variant font-mono"></span>
+              </div>
+              <div id="findings-list" class="space-y-3"></div>
+              <p class="text-[11px] text-on-surface-variant">Educational statutory check only — not legal advice. Click any citation to read the official law.</p>
+            </section>
+
+            <!-- Compact Live Neighborhood Table -->
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-primary">Live neighborhood data</h3>
+                <span class="text-[11px] font-mono text-on-surface-variant">Open-Meteo · USGS · OpenStreetMap</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <tbody id="env-table" class="divide-y divide-outline-variant"></tbody>
+                </table>
+              </div>
+            </section>
           </div>
-          <div id="findings-list" class="space-y-3"></div>
-          <p class="text-[11px] text-on-surface-variant">Educational statutory check only — not legal advice. Click any citation to read the official law.</p>
-        </section>
 
-        <!-- NEW: Practical Action Kit ("Fix & Negotiate") -->
-        <section id="action-kit-section" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-[0_2px_12px_rgba(21,59,46,0.04)]">
-          <div class="px-5 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-serif text-[24px] leading-tight text-primary font-medium">Fix &amp; Negotiate</h2>
-              <p class="text-xs text-on-surface-variant mt-0.5">Exact savings, ready-to-send email, compliant replacement clauses, and a move-in checklist.</p>
-            </div>
-            <div id="overcharge-badge" class="hidden font-mono text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim"></div>
-          </div>
+          <!-- Right (5 cols, sticky): Action Kit + Proof Card -->
+          <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+            <!-- Practical Action Kit ("Fix & Negotiate") -->
+            <section id="action-kit-section" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-[0_2px_12px_rgba(21,59,46,0.04)]">
+              <div class="px-5 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-serif text-[22px] leading-tight text-primary font-medium">Fix &amp; Negotiate</h2>
+                  <p class="text-xs text-on-surface-variant mt-0.5">Ready-to-send email, redlines &amp; move-in checklist.</p>
+                </div>
+                <div id="overcharge-badge" class="hidden font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim"></div>
+              </div>
 
-          <div class="p-5 space-y-5">
-            <!-- Exact Overcharge Breakdown -->
-            <div id="overcharge-list" class="hidden space-y-2"></div>
+              <div class="p-5 space-y-4">
+                <div id="overcharge-list" class="hidden space-y-2"></div>
 
-            <!-- Ready-to-Send Email Draft -->
-            <div class="space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-primary">Ready-to-send draft</span>
-                <div class="inline-flex bg-surface-container-low border border-outline-variant rounded-md p-0.5 no-print" role="group">
-                  <button id="btn-email-landlord" class="text-[11px] font-semibold px-2.5 py-1 rounded bg-primary-container text-on-primary" type="button">To Landlord</button>
-                  <button id="btn-email-legalaid" class="text-[11px] font-semibold px-2.5 py-1 rounded text-on-surface-variant hover:text-primary" type="button">To Legal Aid</button>
+                <div class="space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-primary">Ready-to-send draft</span>
+                    <div class="inline-flex bg-surface-container-low border border-outline-variant rounded-md p-0.5 no-print" role="group">
+                      <button id="btn-email-landlord" class="text-[11px] font-semibold px-2.5 py-1 rounded bg-primary-container text-on-primary" type="button">To Landlord</button>
+                      <button id="btn-email-legalaid" class="text-[11px] font-semibold px-2.5 py-1 rounded text-on-surface-variant hover:text-primary" type="button">To Legal Aid</button>
+                    </div>
+                  </div>
+                  <textarea id="email-draft" rows="7" readonly class="w-full bg-surface-container-low border border-outline-variant rounded-lg p-3 font-mono text-[11px] leading-relaxed text-on-surface"></textarea>
+                  <div class="flex flex-wrap gap-2 no-print">
+                    <button id="btn-copy-email" class="bg-primary-container text-on-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-primary flex items-center gap-1.5" type="button">
+                      <span class="material-symbols-outlined text-[15px]">content_copy</span><span>Copy Email</span>
+                    </button>
+                    <a id="btn-mailto" href="#" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-[15px]">mail</span><span>Mail App</span>
+                    </a>
+                    <button id="btn-dl-email" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container" type="button">.txt</button>
+                    <button id="btn-print-report" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container flex items-center gap-1" type="button">
+                      <span class="material-symbols-outlined text-[15px]">print</span><span>PDF</span>
+                    </button>
+                    <span id="copy-feedback" class="text-xs text-surface-tint font-semibold self-center"></span>
+                  </div>
+                </div>
+
+                <details class="border-t border-outline-variant pt-3.5">
+                  <summary class="flex items-center justify-between text-xs font-semibold text-primary hover:underline">
+                    <span>Suggested replacement wording (redlines)</span>
+                    <span id="redlines-count" class="font-mono text-[11px] text-on-surface-variant"></span>
+                  </summary>
+                  <div id="redlines-list" class="mt-3 space-y-2.5"></div>
+                </details>
+
+                <details class="border-t border-outline-variant pt-3.5" open>
+                  <summary class="flex items-center justify-between text-xs font-semibold text-primary hover:underline">
+                    <span>Before you sign checklist</span>
+                    <span id="checklist-count" class="font-mono text-[11px] text-on-surface-variant"></span>
+                  </summary>
+                  <div id="checklist-items" class="mt-2.5 space-y-1.5"></div>
+                </details>
+              </div>
+            </section>
+
+            <!-- Compact Proof Card -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
+              <div class="flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-[20px] text-brass mt-0.5">workspace_premium</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 text-xs font-semibold text-primary">
+                    <span>Merkle Selective-Disclosure Proof</span>
+                    <span id="seal-pill" class="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim">VALID</span>
+                  </div>
+                  <div id="inline-digest" class="font-mono text-[11px] text-on-surface-variant truncate mt-0.5">sha256: pending</div>
                 </div>
               </div>
-              <textarea id="email-draft" rows="8" readonly class="w-full bg-surface-container-low border border-outline-variant rounded-lg p-3.5 font-mono text-[11.5px] leading-relaxed text-on-surface"></textarea>
-              <div class="flex flex-wrap gap-2 no-print">
-                <button id="btn-copy-email" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary flex items-center gap-1.5" type="button">
-                  <span class="material-symbols-outlined text-[15px]">content_copy</span><span>Copy Email</span>
-                </button>
-                <a id="btn-mailto" href="#" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[15px]">mail</span><span>Open Mail App</span>
-                </a>
-                <button id="btn-dl-email" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container" type="button">Download .txt</button>
-                <button id="btn-print-report" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container flex items-center gap-1.5" type="button">
-                  <span class="material-symbols-outlined text-[15px]">print</span><span>Print / Save PDF</span>
-                </button>
-                <span id="copy-feedback" class="text-xs text-surface-tint font-semibold self-center"></span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button id="btn-open-merkle" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container" type="button">Choose Clauses</button>
+                <button id="btn-verify-inline" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container" type="button">Verify</button>
+                <button id="btn-tamper-inline" class="bg-white border border-outline-variant text-error text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-error-container/40" type="button">Test Tamper</button>
+                <button id="btn-export-inline" class="bg-primary-container text-on-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-primary" type="button">Download</button>
               </div>
-            </div>
-
-            <!-- Collapsible Redline Suggestions -->
-            <details class="border-t border-outline-variant pt-4">
-              <summary class="flex items-center justify-between text-xs font-semibold text-primary hover:underline">
-                <span>Suggested replacement wording (redlines)</span>
-                <span id="redlines-count" class="font-mono text-[11px] text-on-surface-variant"></span>
-              </summary>
-              <div id="redlines-list" class="mt-3 space-y-2.5"></div>
-            </details>
-
-            <!-- Collapsible Tailored Move-In Checklist -->
-            <details class="border-t border-outline-variant pt-4" open>
-              <summary class="flex items-center justify-between text-xs font-semibold text-primary hover:underline">
-                <span>Before you sign checklist</span>
-                <span id="checklist-count" class="font-mono text-[11px] text-on-surface-variant"></span>
-              </summary>
-              <div id="checklist-items" class="mt-3 space-y-2"></div>
-            </details>
+            </section>
           </div>
-        </section>
-
-        <!-- Compact Live Neighborhood Table -->
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-primary">Live neighborhood data</h3>
-            <span class="text-[11px] font-mono text-on-surface-variant">Open-Meteo · USGS · OpenStreetMap</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <tbody id="env-table" class="divide-y divide-outline-variant"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Calm Compact Proof Bar -->
-        <section class="bg-surface-container-low border border-outline-variant rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="material-symbols-outlined text-[20px] text-brass">workspace_premium</span>
-            <div>
-              <div class="flex items-center gap-2 text-xs font-semibold text-primary">
-                <span>Merkle Selective-Disclosure Proof Ready</span>
-                <span id="seal-pill" class="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim">VALID</span>
-              </div>
-              <div id="inline-digest" class="font-mono text-[11px] text-on-surface-variant">sha256: pending</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <button id="btn-open-merkle" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container" type="button">Choose Clauses to Share</button>
-            <button id="btn-verify-inline" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-surface-container" type="button">Verify</button>
-            <button id="btn-tamper-inline" class="bg-white border border-outline-variant text-error text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-error-container/40" type="button">Test Tamper</button>
-            <button id="btn-export-inline" class="bg-primary-container text-on-primary text-xs font-semibold px-3 py-1.5 rounded-md hover:bg-primary" type="button">Download</button>
-          </div>
-        </section>
+        </div>
       </div>
     </div>
 
-    <!-- TAB 2: PROOF & TRACE -->
+    <!-- TAB 2: PROOF & TRACE (WIDE 2x2 GRID) -->
     <div id="pane-proof" class="pane space-y-6">
       <div>
         <h1 class="font-serif text-[34px] text-primary font-medium leading-tight">Selective-Disclosure Proof &amp; Trace</h1>
         <p class="text-sm text-on-surface-variant mt-1">Prove specific clauses came verbatim from your original lease using <strong>RFC 9901-style salted Merkle trees</strong> + <strong>RFC 6962 domain separation</strong> — without revealing hidden PII lines.</p>
       </div>
 
-      <!-- NEW DEFINING FEATURE: SD-Lease Salted Merkle Selective Disclosure -->
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-semibold text-primary">1. Build SD-Lease Proof (Choose Which Lines to Reveal)</h3>
-            <p class="text-xs text-on-surface-variant">Unchecked lines are replaced by salted SHA-256 sibling hashes (128-bit salt blocks brute-force guessing).</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <!-- 1. Build SD-Lease Proof -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-primary">1. Build SD-Lease Proof (Choose Lines to Reveal)</h3>
+              <p class="text-xs text-on-surface-variant">Unchecked lines become salted SHA-256 hashes (128-bit salt blocks guessing).</p>
+            </div>
+            <span id="merkle-summary-pill" class="font-mono text-[11px] px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant text-brass font-semibold">Run Check My Lease first</span>
           </div>
-          <span id="merkle-summary-pill" class="font-mono text-[11px] px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant text-brass font-semibold">Run Check My Lease first</span>
+          <div class="p-5 space-y-4">
+            <div id="merkle-clause-list" class="space-y-2 text-xs text-on-surface-variant max-h-[380px] overflow-y-auto">
+              Run <strong>Check My Lease</strong> on the first tab to build a signed Merkle tree over your lease clauses.
+            </div>
+            <div class="flex flex-wrap gap-2 items-center pt-3 border-t border-outline-variant">
+              <button id="btn-merkle-download" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary disabled:opacity-45" type="button" disabled>Download Proof JSON</button>
+              <button id="btn-merkle-copy" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container disabled:opacity-45" type="button" disabled>Send to Verifier →</button>
+              <button id="btn-merkle-tamper" class="bg-white border border-outline-variant text-error text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-error-container/40 disabled:opacity-45" type="button" disabled>Test 1-Char Tamper</button>
+            </div>
+          </div>
         </div>
-        <div class="p-5 space-y-4">
-          <div id="merkle-clause-list" class="space-y-2 text-xs text-on-surface-variant">
-            Run <strong>Check My Lease</strong> on the first tab to build a signed Merkle tree over your lease clauses.
-          </div>
-          <div class="flex flex-wrap gap-2 items-center pt-2 border-t border-outline-variant">
-            <button id="btn-merkle-download" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary disabled:opacity-45" type="button" disabled>Download SD-Lease Proof JSON</button>
-            <button id="btn-merkle-copy" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container disabled:opacity-45" type="button" disabled>Copy Proof to Verifier ↓</button>
-            <button id="btn-merkle-tamper" class="bg-white border border-outline-variant text-error text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-error-container/40 disabled:opacity-45" type="button" disabled>Test 1-Char Tamper</button>
-          </div>
-        </div>
-      </div>
 
-      <!-- Independent Offline Proof Verifier -->
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-semibold text-primary">2. Verify Any SD-Lease Proof (Zero Original Needed)</h3>
-            <p class="text-xs text-on-surface-variant">A lawyer, tenant union, or regulator can paste a proof JSON here to verify authenticity offline.</p>
+        <!-- 2. Verify Any SD-Lease Proof -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-primary">2. Verify Any SD-Lease Proof (Zero Original Needed)</h3>
+              <p class="text-xs text-on-surface-variant">Paste any proof JSON to verify authenticity offline in this browser.</p>
+            </div>
+            <span class="font-mono text-[11px] text-surface-tint font-semibold shrink-0">ECDSA P-256 · SHA-256</span>
           </div>
-          <span class="font-mono text-[11px] text-surface-tint font-semibold">ECDSA P-256 · SHA-256</span>
-        </div>
-        <div class="p-5 space-y-3">
-          <textarea id="merkle-verify-input" rows="5" placeholder="Paste any sd-lease-merkle/v1 proof JSON here, or click 'Copy Proof to Verifier' above." class="w-full bg-surface-container-low border border-outline-variant rounded-lg p-3 font-mono text-[11.5px]"></textarea>
-          <div class="flex flex-wrap gap-2 items-center">
-            <button id="btn-merkle-verify" class="bg-primary-container text-on-primary text-xs font-semibold px-4 py-2 rounded-md hover:bg-primary" type="button">Verify Proof Cryptographically</button>
+          <div class="p-5 space-y-3">
+            <textarea id="merkle-verify-input" rows="10" placeholder="Paste any sd-lease-merkle/v1 proof JSON here, or click 'Send to Verifier' on the left." class="w-full bg-surface-container-low border border-outline-variant rounded-lg p-3 font-mono text-[11.5px]"></textarea>
+            <div class="flex flex-wrap gap-2 items-center">
+              <button id="btn-merkle-verify" class="bg-primary-container text-on-primary text-xs font-semibold px-4 py-2 rounded-md hover:bg-primary" type="button">Verify Proof Cryptographically</button>
+            </div>
+            <div id="merkle-verify-result" class="text-xs font-mono"></div>
           </div>
-          <div id="merkle-verify-result" class="text-xs font-mono"></div>
         </div>
-      </div>
 
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2">
-          <h3 class="text-sm font-semibold text-primary">Audit Dossier (ECDSA P-256 + SHA-256)</h3>
-          <span class="font-mono text-[11px] text-brass font-semibold">Tamper-Evident</span>
-        </div>
-        <div class="p-5 space-y-3">
-          <pre id="dossier-box" class="bg-surface-container-low border border-outline-variant rounded-lg p-4 font-mono text-[12px] text-on-surface overflow-x-auto">No signed dossier yet. Run Check My Lease first.</pre>
-          <div class="flex gap-2 flex-wrap">
-            <button id="btn-verify" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container disabled:opacity-45" type="button" disabled>Verify Signature</button>
-            <button id="btn-tamper" class="bg-white border border-outline-variant text-error text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-error-container/40 disabled:opacity-45" type="button" disabled>Simulate Tampering</button>
-            <button id="btn-export" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary disabled:opacity-45" type="button" disabled>Download Signed JSON</button>
+        <!-- Audit Dossier -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-primary">Audit Dossier (ECDSA P-256 + SHA-256)</h3>
+            <span class="font-mono text-[11px] text-brass font-semibold">Tamper-Evident</span>
           </div>
-          <div id="sig-status" class="text-sm font-semibold"></div>
+          <div class="p-5 space-y-3">
+            <pre id="dossier-box" class="bg-surface-container-low border border-outline-variant rounded-lg p-4 font-mono text-[12px] text-on-surface overflow-x-auto max-h-[300px]">No signed dossier yet. Run Check My Lease first.</pre>
+            <div class="flex gap-2 flex-wrap">
+              <button id="btn-verify" class="bg-white border border-outline-variant text-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-surface-container disabled:opacity-45" type="button" disabled>Verify Signature</button>
+              <button id="btn-tamper" class="bg-white border border-outline-variant text-error text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-error-container/40 disabled:opacity-45" type="button" disabled>Simulate Tampering</button>
+              <button id="btn-export" class="bg-primary-container text-on-primary text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-primary disabled:opacity-45" type="button" disabled>Download Signed JSON</button>
+            </div>
+            <div id="sig-status" class="text-sm font-semibold"></div>
+          </div>
         </div>
-      </div>
 
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-primary">Peer Bridge Log</h3>
-          <span class="font-mono text-[11px] text-on-surface-variant">3 live origins</span>
-        </div>
-        <div class="px-5 py-3 bg-surface-container-low border-b border-outline-variant flex flex-wrap gap-4 text-xs font-mono text-on-surface-variant">
-          <a href="../clearrent-tenantlaw/" target="_blank" rel="noopener" class="hover:text-primary">StatuteBook (12 laws) ↗</a>
-          <a href="../clearrent-hazards/" target="_blank" rel="noopener" class="hover:text-primary">GeoGuard (Open-Meteo + USGS) ↗</a>
-          <a href="../clearrent-livability/" target="_blank" rel="noopener" class="hover:text-primary">WalkScope (OSM Overpass) ↗</a>
-        </div>
-        <div id="trace-log">
-          <div class="trace-item">
-            <span class="trace-time">READY</span>
-            <div><strong>ClearRent ready</strong><div class="trace-meta">Real calls execute via sandboxed ActionBridgeClient iframes.</div></div>
-            <span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Idle</span>
+        <!-- Peer Bridge Log -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-primary">Peer Bridge Log</h3>
+            <span class="font-mono text-[11px] text-on-surface-variant">3 live origins</span>
+          </div>
+          <div class="px-5 py-3 bg-surface-container-low border-b border-outline-variant flex flex-wrap gap-4 text-xs font-mono text-on-surface-variant">
+            <a href="../clearrent-tenantlaw/" target="_blank" rel="noopener" class="hover:text-primary">StatuteBook (12 laws) ↗</a>
+            <a href="../clearrent-hazards/" target="_blank" rel="noopener" class="hover:text-primary">GeoGuard (Open-Meteo + USGS) ↗</a>
+            <a href="../clearrent-livability/" target="_blank" rel="noopener" class="hover:text-primary">WalkScope (OSM Overpass) ↗</a>
+          </div>
+          <div id="trace-log" class="max-h-[320px] overflow-y-auto">
+            <div class="trace-item">
+              <span class="trace-time">READY</span>
+              <div><strong>ClearRent ready</strong><div class="trace-meta">Real calls execute via sandboxed ActionBridgeClient iframes.</div></div>
+              <span class="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Idle</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 3: AI CHAT -->
+    <!-- TAB 3: AI CHAT (2-COLUMN WORKSPACE: CONTEXT + INSTANT Q&A / FEDERATED BYOK AGENT) -->
     <div id="pane-copilot" class="pane space-y-5">
-      <div>
-        <h1 class="font-serif text-[34px] text-primary font-medium leading-tight">AI Chat</h1>
-        <p class="text-sm text-on-surface-variant mt-1">Optional: add your own Otari or OpenRouter key to ask questions across all three peer desks.</p>
-      </div>
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-primary">Open Agentic Web Runtime</h3>
-          <span id="assistant-status" class="font-mono text-[11px] text-on-surface-variant">Loading…</span>
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <h1 class="font-serif text-[34px] text-primary font-medium leading-tight">Lease Assistant &amp; Federated AI Chat</h1>
+          <p class="text-sm text-on-surface-variant mt-1">Ask instant citation-backed questions with <strong>no API key</strong>, or switch to the live <strong>Open Agentic Web (BYOK)</strong> runtime for multi-peer LLM reasoning.</p>
         </div>
-        <div id="agent-app"></div>
+        <div class="inline-flex bg-surface-container-low border border-outline-variant rounded-lg p-1 self-start shrink-0" role="tablist">
+          <button id="btn-chat-mode-local" class="text-xs font-semibold px-3.5 py-1.5 rounded-md bg-white text-primary shadow-sm transition" type="button">Instant Q&amp;A (No Key)</button>
+          <button id="btn-chat-mode-agent" class="text-xs font-semibold px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition" type="button">Federated Agent (BYOK)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left (4 cols): Live Context + Quick Prompts -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+          <!-- Synced Lease Context Card -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Active Lease Context</h3>
+              <span id="chat-ctx-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant">No lease yet</span>
+            </div>
+            <div id="chat-ctx-body" class="space-y-2 text-xs text-on-surface-variant">
+              <p>No lease loaded yet. Load an example to test instant answers across laws, savings, and live neighborhood data:</p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button data-chat-sample="US-CA" class="chat-sample-btn bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-container" type="button">Load CA</button>
+                <button data-chat-sample="US-NY" class="chat-sample-btn bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-container" type="button">Load NY</button>
+                <button data-chat-sample="GB-ENG" class="chat-sample-btn bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-container" type="button">Load UK</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Questions -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Quick Questions</h3>
+            <div id="chat-quick-chips" class="flex flex-col gap-1.5">
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="How much am I overpaying on this lease?">How much am I overpaying on this lease?</button>
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="Summarize the red flags found in my lease.">Summarize the red flags found in my lease.</button>
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="Draft a polite email to my landlord.">Draft a polite email to my landlord.</button>
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="What are the local hazards and walkability?">What are the local hazards and walkability?</button>
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="What is the maximum security deposit in New York?">Deposit cap &amp; return deadline in New York?</button>
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="What are the deposit and fee rules in England, UK?">Deposit &amp; fee bans in England, UK?</button>
+              <button class="chat-chip text-left text-xs bg-surface hover:bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-primary font-medium transition" type="button" data-q="How do I verify a clause without sharing my SSN?">How do I verify a clause without my SSN?</button>
+            </div>
+          </div>
+
+          <!-- Transparency Card -->
+          <div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-2 text-[11.5px] text-on-surface-variant">
+            <div class="font-semibold text-primary flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-surface-tint">verified_user</span>
+              <span>Zero fake AI</span>
+            </div>
+            <p><strong>Instant Q&amp;A</strong> runs 100% locally against verified <code>rules.json</code> (12 laws) and live peer results — no API key needed.</p>
+            <p><strong>Federated Agent</strong> boots the official Open Agentic Web runtime with your own key (Otari, OpenRouter, Google AI Studio, Groq, OpenAI, or Anthropic).</p>
+          </div>
+        </aside>
+
+        <!-- Right (8 cols): Chat Workspace -->
+        <div class="lg:col-span-8">
+          <!-- Mode A: Instant Local Lease Q&A (Zero API Key) -->
+          <section id="chat-panel-local" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col shadow-[0_2px_12px_rgba(21,59,46,0.04)]" style="min-height: 600px;">
+            <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between gap-3 bg-surface-container-low/60">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-green-600"></span>
+                <h3 class="text-sm font-semibold text-primary">Instant Lease Q&amp;A</h3>
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim">No Key Required</span>
+              </div>
+              <button id="btn-chat-clear" class="text-xs text-on-surface-variant hover:text-primary font-medium" type="button">Clear chat</button>
+            </div>
+
+            <div id="local-chat-msgs" class="flex-1 p-5 space-y-4 overflow-y-auto max-h-[540px]">
+              <!-- Initial Welcome Bubble -->
+              <div class="flex gap-3">
+                <div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+                  <span class="material-symbols-outlined text-[15px]">balance</span>
+                </div>
+                <div class="bg-surface-container-low border border-outline-variant rounded-xl rounded-tl-sm px-4 py-3 text-sm space-y-2 max-w-[90%]">
+                  <div class="font-semibold text-primary text-xs">Local Statutory &amp; Live Data Assistant</div>
+                  <p class="text-on-surface leading-relaxed text-[13.5px]">Ask about any of our <strong>12 verified rental jurisdictions</strong> (CA, NY, MA, NJ, IL, FL, CO, TX, WA, England, Ontario, NSW), your checked lease's savings &amp; red flags, local hazards, or how <strong>SD-Lease/v1</strong> proofs protect your SSN.</p>
+                  <div class="text-[11px] font-mono text-on-surface-variant">Click a Quick Question on the left or type below. Educational only — not legal advice.</div>
+                </div>
+              </div>
+            </div>
+
+            <form id="local-chat-form" class="p-4 border-t border-outline-variant bg-white flex gap-2 items-center">
+              <input id="local-chat-input" type="text" placeholder="Ask e.g. 'Deposit cap in Ontario?' or 'How much am I overpaying?'" class="flex-1 bg-surface border border-outline-variant rounded-lg px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+              <button class="bg-primary-container text-on-primary font-semibold text-sm px-5 py-2.5 rounded-lg hover:bg-primary transition shrink-0" type="submit">Ask</button>
+            </form>
+          </section>
+
+          <!-- Mode B: Official Open Agentic Web Runtime (BYOK) — kept mounted so boot() runs cleanly -->
+          <section id="chat-panel-agent" class="hidden bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-[0_2px_12px_rgba(21,59,46,0.04)]">
+            <div class="px-5 py-3.5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2 bg-surface-container-low/60">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-primary">hub</span>
+                <h3 class="text-sm font-semibold text-primary">Open Agentic Web Runtime (BYOK)</h3>
+              </div>
+              <span id="assistant-status" class="font-mono text-[11px] text-on-surface-variant">Loading…</span>
+            </div>
+            <div id="agent-app"></div>
+          </section>
+        </div>
       </div>
     </div>
   </main>
 
   <footer class="border-t border-outline-variant py-5">
-    <div class="max-w-4xl mx-auto px-5 flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
+    <div class="max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
       <span>ClearRent · Open Agentic Web Challenge</span>
       <div class="flex items-center gap-4 font-mono text-[11px]">
         <a href="agent-manifest.json" target="_blank" class="hover:text-primary">manifest</a>

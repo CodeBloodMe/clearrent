@@ -17,6 +17,7 @@ import {
   draftNegotiationEmail,
   buildMoveInChecklist,
 } from "./lib/action-kit.js";
+import { answerLeaseQuestion } from "./lib/lease-qa.js";
 
 const IS_LOCAL = typeof location !== "undefined" && ["127.0.0.1", "localhost"].includes(location.hostname);
 const PEERS = IS_LOCAL ? {
@@ -131,6 +132,8 @@ export class ClearRentApp {
     merkleSelected: new Set(),
     emailMode: "landlord",
     jurisdictionMeta: null,
+    rulesData: null,
+    chatMode: "local",
     trace: [],
   };
 
@@ -324,6 +327,7 @@ export class ClearRentApp {
       ClearRentApp.renderResults();
       ClearRentApp.renderMerkleBuilder();
       ClearRentApp.renderActionKit();
+      ClearRentApp.renderChatContext();
       return { ok: true, results: body, integrity: ClearRentApp.state.dossier.integrity };
     } catch (err) {
       ClearRentApp.log("Check Failed", "Error", err.message, "blocked");
@@ -364,8 +368,26 @@ export class ClearRentApp {
         .map(([k, n]) => `<span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-secondary-container text-on-secondary-fixed border border-secondary-fixed-dim">${esc(k)}: ${n}</span>`)
         .join("");
     }
+    const PII_LABELS = {
+      NAME: "Name hidden",
+      SSN: "SSN hidden",
+      EMAIL: "Email hidden",
+      PHONE: "Phone hidden",
+      ADDRESS: "Address hidden",
+      UNIT: "Unit hidden",
+      ACCOUNT: "Account hidden",
+      NI: "NI hidden",
+      POSTCODE: "Postcode hidden",
+      SORTCODE: "Sort code hidden",
+      CARD: "Card hidden",
+      IBAN: "IBAN hidden",
+      PASSPORT: "Passport hidden",
+    };
     const leak = assertNoPiiLeak(scrubbed.redactedText, [ClearRentApp.state.tenantName]);
-    const html = esc(scrubbed.redactedText).replace(/\[REDACTED_[A-Z]+\]/g, (m) => `<span class="pii-chip">${m}</span>`);
+    const html = esc(scrubbed.redactedText).replace(/\[REDACTED_([A-Z]+)\]/g, (_, kind) => {
+      const label = PII_LABELS[kind] || `${kind} hidden`;
+      return `<span class="pii-chip" title="[REDACTED_${kind}] on wire">${esc(label)}</span>`;
+    });
     preview.innerHTML = html;
     const kb = (new Blob([scrubbed.redactedText]).size / 1024).toFixed(1);
     if (sz) sz.textContent = `Payload: ${kb} KB`;
@@ -628,9 +650,22 @@ export class ClearRentApp {
       lawResult: r.lawResult,
     });
 
-    // Overcharge badge & breakdown
+    // Overcharge badge, KPI card & breakdown
     const obBadge = document.getElementById("overcharge-badge");
     const obList = document.getElementById("overcharge-list");
+    const vSavings = document.getElementById("v-savings");
+    const vSavingsSub = document.getElementById("v-savings-sub");
+    if (vSavings) {
+      vSavings.textContent = overcharges.total > 0
+        ? formatMoney(overcharges.total, overcharges.currency)
+        : formatMoney(0, overcharges.currency);
+      vSavings.className = "font-serif text-[26px] leading-tight tabular-nums " + (overcharges.total > 0 ? "text-surface-tint" : "text-primary");
+    }
+    if (vSavingsSub) {
+      vSavingsSub.textContent = overcharges.total > 0
+        ? `${overcharges.items.length} overcharge${overcharges.items.length === 1 ? "" : "s"} flagged`
+        : "Within numeric caps";
+    }
     if (overcharges.total > 0) {
       obBadge.classList.remove("hidden");
       obBadge.textContent = `Est. savings: ${formatMoney(overcharges.total, overcharges.currency)}`;
@@ -710,6 +745,148 @@ export class ClearRentApp {
       });
     }
     ClearRentApp.renderRedactionPreview();
+    ClearRentApp.renderChatContext();
+  }
+
+  static async ensureRulesLoaded() {
+    if (ClearRentApp.state.rulesData) return ClearRentApp.state.rulesData;
+    const urls = IS_LOCAL
+      ? ["http://127.0.0.1:8203/rules.json", "../clearrent-tenantlaw/rules.json"]
+      : ["https://codebloodme.github.io/clearrent/clearrent-tenantlaw/rules.json", "../clearrent-tenantlaw/rules.json"];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          ClearRentApp.state.rulesData = await res.json();
+          return ClearRentApp.state.rulesData;
+        }
+      } catch {}
+    }
+    return null;
+  }
+
+  static renderSimpleMarkdown(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/`([^`]+)`/g, '<code class="font-mono text-[11px] bg-surface-container px-1 py-0.5 rounded border border-outline-variant">$1</code>')
+      .replace(/^> (.+)$/gm, '<span class="block border-l-2 border-brass pl-3 py-0.5 my-1 text-on-surface-variant italic">$1</span>')
+      .replace(/\n/g, "<br>");
+  }
+
+  static renderChatContext() {
+    const badge = document.getElementById("chat-ctx-badge");
+    const body = document.getElementById("chat-ctx-body");
+    if (!badge || !body) return;
+    const st = ClearRentApp.state;
+    const scrubbed = ClearRentApp.getScrubbed();
+    if (!st.rawLease.trim()) {
+      badge.textContent = "No lease yet";
+      badge.className = "font-mono text-[10px] px-2 py-0.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant";
+      body.innerHTML = `
+        <p>No lease loaded yet. Load a fictional example to test answers across laws, savings, and live neighborhood data:</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button data-chat-sample="US-CA" class="chat-sample-btn bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-container" type="button">Load CA</button>
+          <button data-chat-sample="US-NY" class="chat-sample-btn bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-container" type="button">Load NY</button>
+          <button data-chat-sample="GB-ENG" class="chat-sample-btn bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-container" type="button">Load UK</button>
+        </div>`;
+      body.querySelectorAll(".chat-sample-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const jur = btn.getAttribute("data-chat-sample");
+          ClearRentApp.loadSample(jur, jur === "US-CA" ? "btn-sample-ca" : jur === "US-NY" ? "btn-sample-ny" : "btn-sample-uk");
+          ClearRentApp.renderChatContext();
+        });
+      });
+      return;
+    }
+
+    const r = st.results;
+    const jurLabel = r?.lawResult?.jurisdictionLabel || st.jurisdictionMeta?.label || st.jurisdiction;
+    const overcharges = r?.lawResult ? computeOvercharges(r.lawResult, st.jurisdictionMeta) : null;
+    badge.textContent = r ? "Checked Live" : "Ready to Check";
+    badge.className = r
+      ? "font-mono text-[10px] px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim"
+      : "font-mono text-[10px] px-2 py-0.5 rounded bg-secondary-container text-on-secondary-fixed border border-secondary-fixed-dim";
+
+    body.innerHTML = `
+      <dl class="space-y-1.5 text-xs">
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Jurisdiction</dt><dd class="font-semibold text-primary text-right">${esc(jurLabel)}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Area</dt><dd class="font-medium text-on-surface text-right">${esc(st.area || "—")}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">PII stripped</dt><dd class="font-mono text-surface-tint font-semibold">${scrubbed.totalRedactions} hidden</dd></div>
+        ${r?.lawResult ? `<div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Audit result</dt><dd class="font-mono font-semibold ${r.lawResult.failCount > 0 ? "text-error" : "text-primary"}">${r.lawResult.failCount} fail · ${r.lawResult.warnCount} warn</dd></div>` : ""}
+        ${overcharges && overcharges.total > 0 ? `<div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Est. savings</dt><dd class="font-mono font-semibold text-surface-tint">${formatMoney(overcharges.total, overcharges.currency)}</dd></div>` : ""}
+      </dl>
+      ${!r ? `<button id="btn-chat-run-check" class="mt-2 w-full bg-primary-container text-on-primary text-xs font-semibold py-2 rounded-md hover:bg-primary transition" type="button">Run Check My Lease Now</button>` : ""}`;
+    document.getElementById("btn-chat-run-check")?.addEventListener("click", async () => {
+      await ClearRentApp.runFullCheck({ skipModal: true });
+    });
+  }
+
+  static setChatMode(mode) {
+    ClearRentApp.state.chatMode = mode;
+    const localPanel = document.getElementById("chat-panel-local");
+    const agentPanel = document.getElementById("chat-panel-agent");
+    const btnLocal = document.getElementById("btn-chat-mode-local");
+    const btnAgent = document.getElementById("btn-chat-mode-agent");
+    const activeCls = "text-xs font-semibold px-3.5 py-1.5 rounded-md bg-white text-primary shadow-sm transition";
+    const idleCls = "text-xs font-semibold px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition";
+    if (localPanel && agentPanel) {
+      localPanel.classList.toggle("hidden", mode !== "local");
+      agentPanel.classList.toggle("hidden", mode !== "agent");
+    }
+    if (btnLocal && btnAgent) {
+      btnLocal.className = mode === "local" ? activeCls : idleCls;
+      btnAgent.className = mode === "agent" ? activeCls : idleCls;
+    }
+  }
+
+  static appendLocalChatBubble(role, html) {
+    const msgs = document.getElementById("local-chat-msgs");
+    if (!msgs) return;
+    const wrap = document.createElement("div");
+    wrap.className = role === "user" ? "flex justify-end" : "flex gap-3";
+    if (role === "user") {
+      wrap.innerHTML = `<div class="bg-primary-container text-on-primary rounded-xl rounded-tr-sm px-4 py-2.5 text-[13.5px] max-w-[82%] leading-relaxed">${html}</div>`;
+    } else {
+      wrap.innerHTML = `
+        <div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-[15px]">balance</span>
+        </div>
+        <div class="bg-surface-container-low border border-outline-variant rounded-xl rounded-tl-sm px-4 py-3 text-[13.5px] space-y-2 max-w-[90%]">${html}</div>`;
+    }
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  static async askLocalChat(question) {
+    const q = String(question || "").trim();
+    if (!q) return;
+    ClearRentApp.appendLocalChatBubble("user", esc(q));
+    const rulesData = await ClearRentApp.ensureRulesLoaded();
+    const st = ClearRentApp.state;
+    const scrubbed = ClearRentApp.getScrubbed();
+    const answer = answerLeaseQuestion(q, {
+      rulesData,
+      jurisdiction: st.jurisdiction,
+      jurisdictionMeta: st.jurisdictionMeta || rulesData?.jurisdictions?.[st.jurisdiction] || null,
+      area: st.area,
+      results: st.results,
+      redactionCounts: scrubbed.counts,
+      merkleRoot: st.merkleCommitment?.header?.rootHex || null,
+    });
+    const citeHtml = answer.citations?.length
+      ? `<div class="flex flex-wrap gap-1.5 pt-1">${answer.citations.map((c) => `<a href="${esc(c.url)}" target="_blank" rel="noopener" class="font-mono text-[10.5px] bg-white border border-outline-variant rounded px-2 py-0.5 text-primary hover:bg-surface-container">${esc(c.label)} ↗</a>`).join("")}</div>`
+      : "";
+    const draftCls = answer.isDraft
+      ? "bg-white border border-outline-variant rounded-lg p-3 font-mono text-[11.5px] leading-relaxed overflow-x-auto"
+      : "text-on-surface leading-relaxed";
+    ClearRentApp.appendLocalChatBubble(
+      "assistant",
+      `<div class="font-semibold text-primary text-xs">${esc(answer.title)}</div>
+       <div class="${draftCls}">${ClearRentApp.renderSimpleMarkdown(answer.body)}</div>
+       ${citeHtml}
+       <div class="text-[10.5px] font-mono text-on-surface-variant pt-1">${esc(answer.source)}</div>`
+    );
   }
 
   static page = {
@@ -754,6 +931,7 @@ export class ClearRentApp {
       ClearRentApp.state.tenantName = document.getElementById("in-name").value;
       ClearRentApp.state.rawLease = document.getElementById("in-lease").value;
       ClearRentApp.renderRedactionPreview();
+      ClearRentApp.renderChatContext();
     };
     ["in-jur", "in-area", "in-rent", "in-name", "in-lease"].forEach((id) => {
       document.getElementById(id).addEventListener("input", sync);
@@ -837,7 +1015,44 @@ export class ClearRentApp {
       });
     }
 
+    // AI Chat workspace controls
+    document.getElementById("btn-chat-mode-local")?.addEventListener("click", () => ClearRentApp.setChatMode("local"));
+    document.getElementById("btn-chat-mode-agent")?.addEventListener("click", () => ClearRentApp.setChatMode("agent"));
+    document.getElementById("local-chat-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("local-chat-input");
+      if (!input) return;
+      const val = input.value;
+      input.value = "";
+      await ClearRentApp.askLocalChat(val);
+    });
+    document.getElementById("btn-chat-clear")?.addEventListener("click", () => {
+      const msgs = document.getElementById("local-chat-msgs");
+      if (!msgs) return;
+      msgs.innerHTML = "";
+      ClearRentApp.appendLocalChatBubble(
+        "assistant",
+        `<div class="font-semibold text-primary text-xs">Chat cleared</div><div class="text-on-surface text-[13.5px]">Ask about any of our 12 jurisdictions, your checked lease, savings, hazards, or SD-Lease/v1 proofs.</div>`
+      );
+    });
+    document.querySelectorAll(".chat-chip").forEach((chip) => {
+      chip.addEventListener("click", async () => {
+        const q = chip.getAttribute("data-q") || chip.textContent.trim();
+        if (ClearRentApp.state.chatMode === "agent") {
+          const nsInput = document.querySelector("#agent-app #ns-input");
+          if (nsInput) {
+            nsInput.value = q;
+            nsInput.focus();
+            return;
+          }
+        }
+        await ClearRentApp.askLocalChat(q);
+      });
+    });
+
     ClearRentApp.renderRedactionPreview();
+    ClearRentApp.renderChatContext();
+    ClearRentApp.ensureRulesLoaded();
   }
 }
 

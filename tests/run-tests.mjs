@@ -34,6 +34,10 @@ import {
   draftNegotiationEmail,
   buildMoveInChecklist,
 } from "../clearrent-hub/lib/action-kit.js";
+import {
+  detectJurisdictionFromQuery,
+  answerLeaseQuestion,
+} from "../clearrent-hub/lib/lease-qa.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -559,6 +563,71 @@ await test("KIT 10: buildMoveInChecklist adapts to jurisdiction and live seismic
   assert.ok(groups.includes("Heat"));
   assert.ok(groups.includes("Drainage & Leaks"));
   assert.ok(groups.includes("Commute & Parking"));
+});
+
+// ─── Grounded Local Lease Q&A (Zero-Key AI Chat) ───────────────────────────
+const RULES_JSON = JSON.parse(await readFile(path.join(root, "clearrent-tenantlaw", "rules.json"), "utf8"));
+
+await test("QA 01: detectJurisdictionFromQuery resolves full names and short abbreviations accurately", () => {
+  assert.equal(detectJurisdictionFromQuery("Deposit cap in New York?", RULES_JSON, "US-CA"), "US-NY");
+  assert.equal(detectJurisdictionFromQuery("Rules for England, UK?", RULES_JSON, "US-CA"), "GB-ENG");
+  assert.equal(detectJurisdictionFromQuery("Can landlords charge damage deposit in Ontario?", RULES_JSON, "US-CA"), "CA-ON");
+  assert.equal(detectJurisdictionFromQuery("Bond cap in NSW Australia", RULES_JSON, "US-CA"), "AU-NSW");
+  assert.equal(detectJurisdictionFromQuery("How much am I overpaying?", RULES_JSON, "US-CA"), "US-CA");
+});
+
+await test("QA 02: statutory lookup returns exact verified NY deposit cap & citation", () => {
+  const ans = answerLeaseQuestion("What is the maximum security deposit in New York?", { rulesData: RULES_JSON, jurisdiction: "US-CA" });
+  assert.ok(ans.title.includes("New York"));
+  assert.ok(ans.body.includes("14 days"));
+  assert.ok(ans.citations.some((c) => c.label.includes("GOL")));
+  assert.ok(ans.source.includes("No LLM key used"));
+});
+
+await test("QA 03: overcharge question computes exact CA savings ($3,200) from live lawResult", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-CA", "Monthly rent is $3,200. Security deposit is $6,400.");
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const ans = answerLeaseQuestion("How much am I overpaying?", {
+    rulesData: RULES_JSON,
+    jurisdiction: "US-CA",
+    jurisdictionMeta: meta,
+    results: { lawResult: law },
+  });
+  assert.ok(ans.title.includes("$3,200"));
+  assert.ok(ans.body.includes("Save $3,200"));
+});
+
+await test("QA 04: email draft question returns zero-PII landlord letter with citations", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-CA", "Monthly rent is $3,200. Security deposit is $6,400.");
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const ans = answerLeaseQuestion("Draft a polite email to my landlord", {
+    rulesData: RULES_JSON,
+    jurisdiction: "US-CA",
+    jurisdictionMeta: meta,
+    area: "Mission District, San Francisco, CA",
+    results: { lawResult: law },
+  });
+  assert.equal(ans.isDraft, true);
+  assert.ok(ans.body.includes("Subject:"));
+  assert.ok(ans.body.includes("1950.5"));
+  assert.equal(assertNoPiiLeak(ans.body, ["Maya Chen"]).clean, true);
+});
+
+await test("QA 05: privacy/Merkle question reports redaction counts and SD-Lease/v1 root", () => {
+  const ans = answerLeaseQuestion("How do I verify a clause without sharing my SSN?", {
+    rulesData: RULES_JSON,
+    redactionCounts: { NAME: 1, SSN: 1, EMAIL: 1 },
+    merkleRoot: "be922dded7be62f8abc",
+  });
+  assert.ok(ans.body.includes("3 item(s)"));
+  assert.ok(ans.body.includes("be922dded7be62f8abc"));
+  assert.ok(ans.body.includes("RFC 6962"));
+});
+
+await test("QA 06: ungrounded query honestly directs user to Federated AI Agent (BYOK)", () => {
+  const ans = answerLeaseQuestion("Should I buy a sofa from IKEA or Crate & Barrel?", { rulesData: RULES_JSON });
+  assert.ok(ans.title.includes("Federated AI Agent"));
+  assert.ok(ans.body.includes("BYOK"));
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);
