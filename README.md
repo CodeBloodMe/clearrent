@@ -1,53 +1,61 @@
-# ClearRent — Privacy-First Federated Lease Audit & Neighborhood Truth Desk
+# ClearRent — Check Your Lease Before You Sign
 
 > **Open Agentic Web Challenge (Cognizant / Devpost) Submission**  
-> Four independent, CORS-enabled Open Agentic Websites (MVP Profile 0.3) that communicate through the **real sandboxed iframe `ActionBridgeClient` (`MessageChannel`) protocol** — zero backend servers, zero hub shortcuts, real live public APIs, verbatim statutory citations, and ECDSA P-256 signed verification dossiers.
+> Four live, CORS-enabled Open Agentic Websites (MVP Profile 0.3) that communicate through **sandboxed iframe `ActionBridgeClient` (`MessageChannel`) bridges** — zero backend servers, 100% live public APIs, verbatim official statutes across 12 jurisdictions, **`SD-Lease/v1` salted Merkle-tree selective disclosure**, a practical **Fix & Email Action Kit**, and an **Instant Q&A (no API key)** assistant alongside the official BYOK runtime.
+
+**Live Demo:** https://codebloodme.github.io/clearrent/clearrent-hub/  
+**Source Code:** https://github.com/CodeBloodMe/clearrent
 
 ---
 
-## Why ClearRent Exists
+## Screenshots
 
-Renters can't paste an unredacted lease (containing their name, SSN, passport, phone, email, unit number, and bank account) into random websites — yet they still need to know whether a deposit or fee breaks the law, whether the neighborhood has air-quality/seismic risks, and whether transit & groceries are actually walkable.
+| Check Lease & Live Privacy Preview | Statutory Issues & Official Quotes |
+|---|---|
+| ![Check Lease Home](docs/screenshots/01-home-privacy.png) | ![Issues Found](docs/screenshots/02-issues-found.png) |
 
-**ClearRent** runs a client-side PII firewall (`sly_data`) in the browser first, then invokes **three independent peer origins** through their official `bridge/action-bridge.html` iframe bridges:
+| Fix & Email Action Kit ($3,200 Saved) | Live Neighborhood Data & Proof |
+|---|---|
+| ![Fix and Email](docs/screenshots/03-fix-and-email.png) | ![Neighborhood and Proof](docs/screenshots/04-neighborhood-proof.png) |
 
-| Site | Local Origin | Real Data & Protocol Role | Exposed Bridge Actions |
-|---|---|---|---|
-| **ClearRent Hub** (`clearrent-hub/`) | `http://127.0.0.1:8200` | Client-side PII scrubber, `ActionBridgeClient` orchestrator, ECDSA P-256 dossier signer, BYOK AI Copilot | `get_workspace_state`, `scrub_text`, `run_peer_check`, `verify_dossier` |
-| **GeoGuard Hazard Desk** (`clearrent-hazards/`) | `http://127.0.0.1:8201` | **Live** OpenStreetMap Nominatim + Open-Meteo Air Quality/Weather + USGS Earthquakes (M2.5+, 150 km / 365d) | `list_data_sources`, `check_hazards` (`callerOrigins: ["*"]`) |
-| **WalkScope Desk** (`clearrent-livability/`) | `http://127.0.0.1:8202` | **Live** OpenStreetMap Overpass 800m amenity count (transit, grocery, clinic, park, school) | `list_categories`, `check_livability` (`callerOrigins: ["*"]`) |
-| **StatuteBook Desk** (`clearrent-tenantlaw/`) | `http://127.0.0.1:8203` | **12 real jurisdictions** with verbatim official statutes & `.gov`/`.gov.uk`/`ontario.ca`/`legislation.nsw.gov.au` URLs (`US-CA`, `US-NY`, `US-MA`, `US-NJ`, `US-IL`, `US-FL`, `US-CO`, `US-TX`, `US-WA`, `GB-ENG`, `CA-ON`, `AU-NSW`) | `list_jurisdictions`, `get_rules`, `audit_lease_clauses` (`callerOrigins: ["*"]`) |
+| `SD-Lease/v1` Salted Merkle Selective Disclosure | AI Chat — Instant Q&A (Zero API Key) |
+|---|---|
+| ![Merkle Proof](docs/screenshots/05-merkle-proof.png) | ![Instant Q&A](docs/screenshots/06-ai-chat-instant.png) |
 
-### Reusable Open-Source Community Library
-- **`clearrent-hub/lib/clearrent-scrub.js`** — Zero-dependency ES module (works in both Browser & Node.js 22+) providing:
-  - `scrubPii(text, customTerms)` & `assertNoPiiLeak(text, secretTerms)` (name, SSN, UK NI, credit card, email, phone, IBAN, account/routing/sort code, passport, unit/apt/flat, UK postcode, street address)
-  - `detectPromptInjection(text)` (override attempts, `sly_data`/key exfiltration, `<system>` spoofing, BiDi Trojan Source & zero-width invisible chars)
-  - `canonicalJson(value)`, `sha256Hex(str)`, `signDossier(body)`, and `verifyDossier(dossier)` (ECDSA P-256 + SHA-256)
+![Federated BYOK Runtime](docs/screenshots/07-ai-chat-byok.png)
 
 ---
 
-## Run Locally & Test
+## Key Features
+
+1. **Browser-Local PII Firewall (`clearrent-hub/lib/clearrent-scrub.js`)**  
+   Strips names, SSNs, UK NI numbers, emails, phone numbers, unit numbers, street addresses, UK postcodes, cards, IBANs, bank accounts/routing/sort codes, and passports directly in the browser before any peer call runs — plus detects indirect prompt-injection & BiDi Trojan Source attacks.
+2. **4-Origin Federated Verification (`ActionBridgeClient` / `MessageChannel`)**  
+   | Site | Live URL | Data & Protocol Role |
+   |---|---|---|
+   | **ClearRent Hub** | `/clearrent-hub/` | Local PII firewall, `SD-Lease/v1` proofs, ECDSA P-256 dossiers, Action Kit, Instant Q&A + official BYOK runtime |
+   | **StatuteBook Desk** | `/clearrent-tenantlaw/` | **12 verified jurisdictions** with verbatim official quotes & `.gov`/`.gov.uk`/`ontario.ca`/`legislation.nsw.gov.au` links (`US-CA`, `US-NY`, `US-MA`, `US-NJ`, `US-IL`, `US-FL`, `US-CO`, `US-TX`, `US-WA`, `GB-ENG`, `CA-ON`, `AU-NSW`) |
+   | **GeoGuard Desk** | `/clearrent-hazards/` | **Live** OpenStreetMap Nominatim + Open-Meteo Air Quality & 7-Day Weather + USGS Earthquakes (`M2.5+`, 150 km / 365d) |
+   | **WalkScope Desk** | `/clearrent-livability/` | **Live** OpenStreetMap Overpass 800m amenity count (transit, grocery, clinics, parks, schools) |
+3. **`SD-Lease/v1` Salted Merkle-Tree Selective Disclosure (`clearrent-hub/lib/merkle-disclosure.js`)**  
+   Per-clause 128-bit CSPRNG random salts (RFC 9901 SD-JWT pattern) + RFC 6962 domain separation (`0x00` leaf / `0x01` internal node) + ECDSA P-256 signed root. Tenants prove flagged clauses came verbatim from their lease while hiding PII lines behind salted hashes — verifiable completely offline.
+4. **Practical Action Kit (`clearrent-hub/lib/action-kit.js`)**  
+   Calculates exact overcharges above statutory caps (e.g., `$3,200` on CA example), drafts zero-PII **`To Landlord`** and **`To Legal Aid`** emails (referencing the `SD-Lease/v1` root), generates compliant replacement wording (redlines), builds a hazard- & law-aware move-in checklist, and supports `Copy`, `mailto:`, `.txt`, and `Print / PDF`.
+5. **AI Chat — Instant Q&A + Official BYOK Runtime (`clearrent-hub/lib/lease-qa.js`)**  
+   Default **Instant Q&A** answers questions immediately with **zero API key** strictly from verified `rules.json` and live peer results. Switch to **Use AI Key (BYOK)** to connect your own Otari, OpenRouter, Google AI Studio, Groq, OpenAI, or Anthropic key across all 3 peer desks.
+
+---
+
+## Run Locally & Test (`64 / 64` Passing)
 
 ```powershell
-# 1. Automated unit, security & schema tests (Node 22+ — 36 passing tests)
+# 1. Automated tests (PII, prompt injection, 12 jurisdictions, crypto, Merkle, Action Kit, Q&A)
 node tests/run-tests.mjs
 
-# 2. Validate all 4 Open Agentic Web manifests, networks & bridges
-$b = "spec-repo\skills\agentify-website\scripts\build_network.mjs"
-node $b clearrent-hazards\geoguard_hazards.hocon --manifest clearrent-hazards\agent-manifest.json --check
-node $b clearrent-livability\walkscope_livability.hocon --manifest clearrent-livability\agent-manifest.json --check
-node $b clearrent-tenantlaw\statutebook_tenantlaw.hocon --manifest clearrent-tenantlaw\agent-manifest.json --check
-node $b clearrent-hub\clearrent_hub.hocon --manifest clearrent-hub\agent-manifest.json --check
-
-# 3. Serve all 4 independent origins with CORS headers
+# 2. Serve all 4 independent origins locally with CORS headers (ports 8200–8203)
 node serve-clearrent.mjs
 ```
 
-Open **http://127.0.0.1:8200/** and click **Run Verified Peer Check**:
-1. Inspect the **live redacted copy** on the right (all PII replaced with `[REDACTED_*]` chips).
-2. Approve each **Consent Card** — every call opens a **real sandboxed iframe** to the peer's `bridge/action-bridge.html` and exchanges data over `MessageChannel`.
-3. Review **verbatim statutory red flags** (each linked to its official `.gov`/`.gov.uk` statute), **live Open-Meteo AQI & heat**, **live USGS earthquakes**, and **live OpenStreetMap 800m walkability**.
-4. Switch to **Proof & Wire Trace** to inspect the exact `MessageChannel` bridge log and test **Simulate Tampering** against the **ECDSA P-256 signature**.
-5. Switch to **AI Copilot** and connect an **Otari / OpenRouter** key (BYOK) to chat across all 4 agent networks.
+Open **http://127.0.0.1:8200/** (or visit the live HTTPS deployment at https://codebloodme.github.io/clearrent/clearrent-hub/).
 
 *Disclaimer: StatuteBook provides educational statutory checks only — not legal advice.*

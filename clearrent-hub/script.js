@@ -1037,6 +1037,7 @@ export class ClearRentApp {
     // AI Chat workspace controls
     document.getElementById("btn-chat-mode-local")?.addEventListener("click", () => ClearRentApp.setChatMode("local"));
     document.getElementById("btn-chat-mode-agent")?.addEventListener("click", () => ClearRentApp.setChatMode("agent"));
+    document.getElementById("btn-back-to-instant")?.addEventListener("click", () => ClearRentApp.setChatMode("local"));
     document.getElementById("local-chat-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("local-chat-input");
