@@ -630,4 +630,23 @@ await test("QA 06: ungrounded query honestly directs user to Federated AI Agent 
   assert.ok(ans.body.includes("BYOK"));
 });
 
+await test("LAW 15 (negation safety): official Ontario disclaimer text does NOT trigger false damage-deposit FAIL", async () => {
+  const officialDisclaimer = [
+    "This cannot be used as a damage deposit. The landlord must pay interest.",
+    "Provisions not permitted under the RTA (e.g., damage or pet deposits) are void.",
+    "The tenant does not have to provide any other form of deposit, such as pet or damage deposits.",
+  ].join("\n");
+  const res = await StatuteBookApp.auditLeaseClauses("CA-ON", officialDisclaimer);
+  assert.equal(res.failCount, 0);
+});
+
+await test("LAW 16 (negation safety): non-refundable deposit warning skips negated clauses & distant words", async () => {
+  const safe = "Deposits cannot be non-refundable under state law. Separate paragraph mentions deposit return.";
+  const res = await StatuteBookApp.auditLeaseClauses("US-CA", safe);
+  assert.equal(res.findings.some((f) => f.id === "non-refundable-deposit"), false);
+  const bad = "Tenant pays a non-refundable security deposit of $3,200.";
+  const res2 = await StatuteBookApp.auditLeaseClauses("US-CA", bad);
+  assert.equal(res2.findings.some((f) => f.id === "non-refundable-deposit"), true);
+});
+
 console.log(`\nALL ${passed} TESTS PASSED`);

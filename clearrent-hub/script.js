@@ -1106,17 +1106,38 @@ export class ClearRentApp {
 
     const fileInput = document.getElementById("in-file");
     if (fileInput) {
-      fileInput.addEventListener("change", (e) => {
+      fileInput.addEventListener("change", async (e) => {
         const f = e.target.files?.[0];
         if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          ClearRentApp.state.rawLease = String(reader.result || "");
+        const badge = document.getElementById("scrub-badge");
+        try {
+          let text = "";
+          if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+            if (badge) badge.textContent = "Reading PDF locally…";
+            const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+            pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+            const buf = await f.arrayBuffer();
+            const pdf = await pdfjs.getDocument({ data: buf }).promise;
+            const pages = [];
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const content = await page.getTextContent();
+              pages.push(content.items.map((it) => it.str).join(" "));
+            }
+            text = pages.join("\n\n");
+            ClearRentApp.log("Local PDF extracted", "Local Only", `${f.name} · ${pdf.numPages} page(s) · ${text.length.toLocaleString()} chars — never uploaded`, "ok");
+          } else {
+            text = await f.text();
+            ClearRentApp.log("Local file loaded", "Local Only", `${f.name} (${f.size} bytes) — never uploaded`, "ok");
+          }
+          ClearRentApp.state.rawLease = text;
           document.getElementById("in-lease").value = ClearRentApp.state.rawLease;
           ClearRentApp.renderRedactionPreview();
-          ClearRentApp.log("Local file loaded", "Local Only", `${f.name} (${f.size} bytes) — never uploaded`, "ok");
-        };
-        reader.readAsText(f);
+          ClearRentApp.renderChatContext();
+        } catch (err) {
+          if (badge) badge.textContent = "Could not read file";
+          ClearRentApp.log("File Read Error", "Error", `${f.name}: ${err.message}`, "blocked");
+        }
       });
     }
 

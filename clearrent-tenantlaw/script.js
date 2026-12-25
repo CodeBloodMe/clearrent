@@ -78,8 +78,20 @@ export class StatuteBookApp {
       depositMonths = depositAmount / rent;
     }
 
-    // 2a. Ontario-style ban on damage/pet/cleaning deposits
-    if (j.bansDamageDeposit && /(?:damage|pet|cleaning)\s+deposit/i.test(text)) {
+    // Helper: detect if a keyword hit sits inside a negated/explanatory sentence (e.g., "cannot be used as a damage deposit")
+    const hasUnnegatedMatch = (re, windowBefore = 110) => {
+      const globalRe = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+      let m;
+      while ((m = globalRe.exec(text)) !== null) {
+        const prefix = text.slice(Math.max(0, m.index - windowBefore), m.index).replace(/\s+/g, " ");
+        const negated = /\b(cannot|can't|not\s+permitted|not\s+allowed|does\s+not\s+have\s+to|prohibited|illegal|forbidden|unlawful|no\s+other\s+form\s+of|never\s+require|may\s+not\s+charge|not\s+required\s+to\s+pay)\b/i.test(prefix);
+        if (!negated) return true;
+      }
+      return false;
+    };
+
+    // 2a. Ontario-style ban on damage/pet/cleaning deposits (ignores negated statutory explanations)
+    if (j.bansDamageDeposit && hasUnnegatedMatch(/(?:damage|pet|cleaning)\s+(?:or\s+(?:damage|pet|cleaning)\s+)?deposits?/i)) {
       const r = ruleById("deposit") || j.rules[0];
       findings.push({
         id: "damage-deposit-banned",
@@ -211,8 +223,8 @@ export class StatuteBookApp {
       });
     }
 
-    // 8. Non-refundable deposit phrasing
-    if (lower.includes("non-refundable") && (lower.includes("deposit") || lower.includes("bond"))) {
+    // 8. Non-refundable deposit phrasing (same-clause proximity + negation-safe)
+    if (hasUnnegatedMatch(/non-refundable[^.\n]{0,40}?\b(?:deposit|bond)\b|\b(?:deposit|bond)\b[^.\n]{0,40}?non-refundable/i, 60)) {
       const r = ruleById("deposit") || ruleById("bond") || j.rules[0];
       findings.push({
         id: "non-refundable-deposit",
