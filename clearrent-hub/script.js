@@ -227,9 +227,9 @@ export class ClearRentApp {
 
   static async runFullCheck(opts = {}) {
     const btn = document.getElementById("btn-run");
-    const labelSpan = btn?.querySelector("span:last-child");
+    const textSpan = btn?.querySelector("span:first-child");
     if (btn) btn.disabled = true;
-    if (labelSpan) labelSpan.textContent = "Calling Peer Bridges…";
+    if (textSpan) textSpan.textContent = "Checking…";
 
     try {
       const scrubbed = ClearRentApp.getScrubbed();
@@ -292,7 +292,7 @@ export class ClearRentApp {
       return { ok: false, reason: err.message };
     } finally {
       if (btn) btn.disabled = false;
-      if (labelSpan) labelSpan.textContent = "Run Verified Peer Check";
+      if (textSpan) textSpan.textContent = "Check My Lease";
     }
   }
 
@@ -493,8 +493,8 @@ export class ClearRentApp {
         const b = document.getElementById(sid);
         if (!b) return;
         b.className = sid === activeBtnId
-          ? "sample-btn bg-primary-container text-on-primary text-xs font-semibold px-2.5 py-1 rounded transition"
-          : "sample-btn text-on-surface-variant hover:text-primary text-xs font-semibold px-2.5 py-1 rounded transition";
+          ? "sample-btn underline text-primary font-semibold"
+          : "sample-btn underline hover:text-primary font-medium";
       });
     }
     ClearRentApp.renderRedactionPreview();
@@ -526,9 +526,9 @@ export class ClearRentApp {
         const t = btn.getAttribute("data-tab");
         document.querySelectorAll(".nav-item").forEach((b) => {
           const active = b === btn;
-          b.classList.toggle("border-primary", active);
+          b.classList.toggle("bg-white", active);
           b.classList.toggle("text-primary", active);
-          b.classList.toggle("border-transparent", !active);
+          b.classList.toggle("shadow-sm", active);
           b.classList.toggle("text-on-surface-variant", !active);
         });
         document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + t));
