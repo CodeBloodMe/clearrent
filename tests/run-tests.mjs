@@ -27,6 +27,13 @@ import {
   verifySelectiveDisclosureProof,
   suggestSafeDisclosures,
 } from "../clearrent-hub/lib/merkle-disclosure.js";
+import {
+  formatMoney,
+  computeOvercharges,
+  buildRedlines,
+  draftNegotiationEmail,
+  buildMoveInChecklist,
+} from "../clearrent-hub/lib/action-kit.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -448,6 +455,110 @@ await test("MERKLE 12: suggestSafeDisclosures hides PII lines automatically and 
   const safe = suggestSafeDisclosures(c.privateState.clauses, scrubPii, ["Maya Chen"]);
   assert.equal(safe.includes(0), false, "line 0 has PII and must stay hidden");
   assert.deepEqual(safe, [1, 2, 3, 4]);
+});
+
+// ── 7. Action Kit — Overcharges, Redlines, Email Drafts & Checklist (10 tests) ──
+await test("KIT 01: formatMoney renders USD, GBP, CAD, and AUD cleanly", () => {
+  assert.equal(formatMoney(3200, "USD"), "$3,200");
+  assert.equal(formatMoney(250, "GBP"), "£250");
+  assert.equal(formatMoney(1000, "CAD"), "CA$1,000");
+  assert.equal(formatMoney(2600, "AUD"), "A$2,600");
+});
+
+await test("KIT 02: computeOvercharges calculates exact $3,200 CA deposit overcharge", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-CA", "Monthly rent is $3,200. Security deposit is $6,400.");
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const ov = computeOvercharges(law, meta);
+  assert.equal(ov.currency, "USD");
+  assert.equal(ov.total, 3200);
+  assert.equal(ov.items[0].id, "deposit-overcharge");
+});
+
+await test("KIT 03: computeOvercharges sums NY excess deposit ($2,800) + excess app fee ($75)", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-NY", "Monthly rent is $2,800. Security deposit is $5,600. Application fee is $95.");
+  const meta = await StatuteBookApp.getRules("US-NY");
+  const ov = computeOvercharges(law, meta);
+  assert.equal(ov.total, 2875);
+  assert.equal(ov.items.length, 2);
+});
+
+await test("KIT 04: computeOvercharges catches England £250 prohibited referencing fee", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("GB-ENG", "Monthly rent is £2,200. Referencing fee is £250.");
+  const meta = await StatuteBookApp.getRules("GB-ENG");
+  const ov = computeOvercharges(law, meta);
+  assert.equal(ov.currency, "GBP");
+  assert.equal(ov.total, 250);
+});
+
+await test("KIT 05: computeOvercharges catches Ontario banned damage deposit", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("CA-ON", "Monthly rent is $2,300. Tenant pays a damage deposit of $1,000.");
+  const meta = await StatuteBookApp.getRules("CA-ON");
+  const ov = computeOvercharges(law, meta);
+  assert.ok(ov.items.some((i) => i.id === "damage-deposit-banned"));
+  assert.equal(ov.currency, "CAD");
+});
+
+await test("KIT 06: computeOvercharges returns 0 for compliant CA lease", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-CA", "Monthly rent is $3,000. Security deposit is $3,000, returned within 21 days.");
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const ov = computeOvercharges(law, meta);
+  assert.equal(ov.total, 0);
+  assert.equal(ov.items.length, 0);
+});
+
+await test("KIT 07: buildRedlines produces actionable replacements for FAIL/WARN and skips PASS", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses(
+    "US-CA",
+    "Monthly rent is $3,200. Security deposit is $6,400, returned within 45 days. Tenant waives all statutory rights."
+  );
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const redlines = buildRedlines(law, meta);
+  assert.equal(redlines.length, 3);
+  assert.ok(redlines[0].suggested.includes("$3,200"));
+  assert.ok(redlines.some((r) => r.suggested.includes("21 days")));
+  assert.ok(redlines.some((r) => r.action === "Delete clause"));
+});
+
+await test("KIT 08: draftNegotiationEmail (landlord mode) includes citations & savings with zero PII", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-CA", "Monthly rent is $3,200. Security deposit is $6,400.");
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const ov = computeOvercharges(law, meta);
+  const rl = buildRedlines(law, meta);
+  const mail = draftNegotiationEmail({ mode: "landlord", lawResult: law, overcharges: ov, redlines: rl, coarseArea: "San Francisco, CA" });
+  assert.ok(mail.body.includes("Cal. Civ. Code § 1950.5(c)(1)"));
+  assert.ok(mail.body.includes("$3,200"));
+  assert.equal(assertNoPiiLeak(mail.body, ["Maya Chen"]).clean, true);
+});
+
+await test("KIT 09: draftNegotiationEmail (legalaid mode) references SD-Lease/v1 Merkle root", async () => {
+  const law = await StatuteBookApp.auditLeaseClauses("US-CA", "Monthly rent is $3,200. Security deposit is $6,400.");
+  const meta = await StatuteBookApp.getRules("US-CA");
+  const ov = computeOvercharges(law, meta);
+  const rl = buildRedlines(law, meta);
+  const mail = draftNegotiationEmail({ mode: "legalaid", lawResult: law, overcharges: ov, redlines: rl, coarseArea: "San Francisco, CA", merkleRoot: "0934b1b3f7989a00" });
+  assert.ok(mail.body.includes("SD-Lease/v1"));
+  assert.ok(mail.body.includes("0934b1b3f7989a00"));
+});
+
+await test("KIT 10: buildMoveInChecklist adapts to jurisdiction and live seismic/AQI/heat/walkability signals", () => {
+  const items = buildMoveInChecklist({
+    jurisdiction: "US-CA",
+    lawResult: { failCount: 2 },
+    hazardResult: {
+      seismic: { available: true, riskLevel: "Elevated", countPastYearM25Plus: 20 },
+      air: { available: true, usAqi: 135, band: "Sensitive" },
+      weather: { available: true, peakHighC: 35, sevenDayRainMm: 75 },
+    },
+    walkResult: { available: true, walkScore: 38 },
+  });
+  const groups = items.map((i) => i.group);
+  assert.ok(groups.includes("California Law"));
+  assert.ok(groups.includes("Negotiation"));
+  assert.ok(groups.includes("Seismic Safety"));
+  assert.ok(groups.includes("Air Quality"));
+  assert.ok(groups.includes("Heat"));
+  assert.ok(groups.includes("Drainage & Leaks"));
+  assert.ok(groups.includes("Commute & Parking"));
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);

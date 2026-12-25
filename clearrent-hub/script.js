@@ -10,6 +10,13 @@ import {
   verifySelectiveDisclosureProof,
   suggestSafeDisclosures,
 } from "./lib/merkle-disclosure.js";
+import {
+  formatMoney,
+  computeOvercharges,
+  buildRedlines,
+  draftNegotiationEmail,
+  buildMoveInChecklist,
+} from "./lib/action-kit.js";
 
 const IS_LOCAL = typeof location !== "undefined" && ["127.0.0.1", "localhost"].includes(location.hostname);
 const PEERS = IS_LOCAL ? {
@@ -122,6 +129,8 @@ export class ClearRentApp {
     dossier: null,
     merkleCommitment: null,
     merkleSelected: new Set(),
+    emailMode: "landlord",
+    jurisdictionMeta: null,
     trace: [],
   };
 
@@ -260,6 +269,10 @@ export class ClearRentApp {
         return { ok: false, reason: "Visitor declined StatuteBook request." };
       }
       const lawResult = await ClearRentApp.callPeerBridge(PEERS.tenantlaw, "audit_lease_clauses", lawArgs);
+      // Fetch exact jurisdiction metadata (caps & rules) from StatuteBook bridge for deterministic Action Kit math
+      ClearRentApp.state.jurisdictionMeta = await ClearRentApp.callPeerBridge(PEERS.tenantlaw, "get_rules", {
+        jurisdiction: ClearRentApp.state.jurisdiction,
+      });
 
       const hazardArgs = { area: ClearRentApp.state.area };
       if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.hazards, "check_hazards", hazardArgs, scrubbed.totalRedactions))) {
@@ -310,6 +323,7 @@ export class ClearRentApp {
 
       ClearRentApp.renderResults();
       ClearRentApp.renderMerkleBuilder();
+      ClearRentApp.renderActionKit();
       return { ok: true, results: body, integrity: ClearRentApp.state.dossier.integrity };
     } catch (err) {
       ClearRentApp.log("Check Failed", "Error", err.message, "blocked");
@@ -591,6 +605,89 @@ export class ClearRentApp {
     }
   }
 
+  static renderActionKit() {
+    const r = ClearRentApp.state.results;
+    const meta = ClearRentApp.state.jurisdictionMeta;
+    if (!r || !meta) return;
+
+    const overcharges = computeOvercharges(r.lawResult, meta);
+    const redlines = buildRedlines(r.lawResult, meta);
+    const merkleRoot = ClearRentApp.state.merkleCommitment?.header?.merkleRoot || null;
+    const email = draftNegotiationEmail({
+      mode: ClearRentApp.state.emailMode,
+      lawResult: r.lawResult,
+      overcharges,
+      redlines,
+      coarseArea: ClearRentApp.state.area,
+      merkleRoot,
+    });
+    const checklist = buildMoveInChecklist({
+      jurisdiction: ClearRentApp.state.jurisdiction,
+      hazardResult: r.hazardResult,
+      walkResult: r.walkResult,
+      lawResult: r.lawResult,
+    });
+
+    // Overcharge badge & breakdown
+    const obBadge = document.getElementById("overcharge-badge");
+    const obList = document.getElementById("overcharge-list");
+    if (overcharges.total > 0) {
+      obBadge.classList.remove("hidden");
+      obBadge.textContent = `Est. savings: ${formatMoney(overcharges.total, overcharges.currency)}`;
+      obList.classList.remove("hidden");
+      obList.innerHTML = overcharges.items.map((item) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-container-low border border-outline-variant rounded-lg px-3.5 py-2.5 text-xs">
+          <div>
+            <strong class="text-primary">${esc(item.label)}</strong>
+            <span class="text-on-surface-variant ml-1.5 font-mono">(${item.asked != null ? formatMoney(item.asked, overcharges.currency) : "—"} vs cap ${formatMoney(item.legalMax, overcharges.currency)} · ${esc(item.citation)})</span>
+          </div>
+          <span class="font-mono font-semibold text-surface-tint">Save ${formatMoney(item.savings, overcharges.currency)}</span>
+        </div>`).join("");
+    } else {
+      obBadge.classList.add("hidden");
+      obList.classList.add("hidden");
+      obList.innerHTML = "";
+    }
+
+    // Email draft + mailto link
+    const ta = document.getElementById("email-draft");
+    if (ta) ta.value = `Subject: ${email.subject}\n\n${email.body}`;
+    const mailto = document.getElementById("btn-mailto");
+    if (mailto) {
+      mailto.href = `mailto:?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
+    }
+    ClearRentApp.state.lastEmail = email;
+
+    // Redlines
+    const rlCount = document.getElementById("redlines-count");
+    const rlBox = document.getElementById("redlines-list");
+    if (rlCount) rlCount.textContent = `${redlines.length} suggestion${redlines.length === 1 ? "" : "s"}`;
+    if (rlBox) {
+      rlBox.innerHTML = redlines.length === 0
+        ? `<div class="text-xs text-on-surface-variant">No clause revisions needed.</div>`
+        : redlines.map((rl) => `
+          <div class="border border-outline-variant bg-surface-container-low rounded-lg p-3 space-y-1.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <strong class="text-primary">${esc(rl.action)}: ${esc(rl.title)}</strong>
+              <a href="${esc(rl.sourceUrl)}" target="_blank" rel="noopener" class="font-mono text-[10.5px] underline text-on-surface-variant hover:text-primary">${esc(rl.citation)} ↗</a>
+            </div>
+            <div class="bg-white border-l-2 border-surface-tint rounded-r px-3 py-1.5 font-mono text-[11.5px] text-on-surface">${esc(rl.suggested)}</div>
+          </div>`).join("");
+    }
+
+    // Move-in checklist
+    const clCount = document.getElementById("checklist-count");
+    const clBox = document.getElementById("checklist-items");
+    if (clCount) clCount.textContent = `${checklist.length} items`;
+    if (clBox) {
+      clBox.innerHTML = checklist.map((c) => `
+        <label class="flex items-start gap-2.5 text-xs text-on-surface cursor-pointer p-2 rounded-lg hover:bg-surface-container-low">
+          <input type="checkbox" class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
+          <span><span class="font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant mr-1.5">${esc(c.group)}</span>${esc(c.text)}</span>
+        </label>`).join("");
+    }
+  }
+
   static loadSample(jur, activeBtnId) {
     const s = SAMPLE_LEASES[jur] || SAMPLE_LEASES["US-CA"];
     ClearRentApp.state.jurisdiction = jur;
@@ -684,6 +781,45 @@ export class ClearRentApp {
     document.getElementById("btn-merkle-copy")?.addEventListener("click", () => ClearRentApp.copyMerkleToVerifier(false));
     document.getElementById("btn-merkle-tamper")?.addEventListener("click", () => ClearRentApp.copyMerkleToVerifier(true));
     document.getElementById("btn-merkle-verify")?.addEventListener("click", () => ClearRentApp.verifyMerkleInput());
+    const setEmailMode = (mode) => {
+      ClearRentApp.state.emailMode = mode;
+      const l = document.getElementById("btn-email-landlord");
+      const a = document.getElementById("btn-email-legalaid");
+      if (l && a) {
+        l.className = mode === "landlord"
+          ? "text-[11px] font-semibold px-2.5 py-1 rounded bg-primary-container text-on-primary"
+          : "text-[11px] font-semibold px-2.5 py-1 rounded text-on-surface-variant hover:text-primary";
+        a.className = mode === "legalaid"
+          ? "text-[11px] font-semibold px-2.5 py-1 rounded bg-primary-container text-on-primary"
+          : "text-[11px] font-semibold px-2.5 py-1 rounded text-on-surface-variant hover:text-primary";
+      }
+      ClearRentApp.renderActionKit();
+    };
+    document.getElementById("btn-email-landlord")?.addEventListener("click", () => setEmailMode("landlord"));
+    document.getElementById("btn-email-legalaid")?.addEventListener("click", () => setEmailMode("legalaid"));
+    document.getElementById("btn-copy-email")?.addEventListener("click", async () => {
+      const ta = document.getElementById("email-draft");
+      const fb = document.getElementById("copy-feedback");
+      if (!ta) return;
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        if (fb) { fb.textContent = "Copied!"; setTimeout(() => { fb.textContent = ""; }, 2000); }
+      } catch {
+        ta.select();
+        if (fb) fb.textContent = "Selected — press Ctrl+C";
+      }
+    });
+    document.getElementById("btn-dl-email")?.addEventListener("click", () => {
+      const ta = document.getElementById("email-draft");
+      if (!ta) return;
+      const blob = new Blob([ta.value], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `clearrent-${ClearRentApp.state.emailMode}-letter-${ClearRentApp.state.jurisdiction}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    document.getElementById("btn-print-report")?.addEventListener("click", () => window.print());
 
     const fileInput = document.getElementById("in-file");
     if (fileInput) {
