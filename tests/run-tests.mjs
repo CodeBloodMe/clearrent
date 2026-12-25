@@ -649,4 +649,29 @@ await test("LAW 16 (negation safety): non-refundable deposit warning skips negat
   assert.equal(res2.findings.some((f) => f.id === "non-refundable-deposit"), true);
 });
 
+await test("LAW 17 (real-doc precision): rent extractor ignores section numbers, 30-day & late-fee thresholds", async () => {
+  const doc = [
+    "Monthly rent prorated on a 30-day period.",
+    "Responsibility for monthly rent. 9. Late payment.",
+    "5% of the amount by which the Monthly Rent exceeds $500.",
+  ].join("\n");
+  const res = await StatuteBookApp.auditLeaseClauses("US-IL", doc);
+  assert.equal(res.extractedRent, null);
+});
+
+await test("LAW 18 (real-doc precision): emergency-only entry clause is NOT flagged as illegal entry", async () => {
+  const doc = "The Authority may enter the premises at any time without advance notification when there is reasonable cause to believe that an emergency exists.";
+  const res = await StatuteBookApp.auditLeaseClauses("US-NJ", doc);
+  assert.equal(res.findings.some((f) => f.id === "entry-without-notice"), false);
+});
+
+await test("LAW 19 (real-doc precision): Berkeley/Illinois handbook disclaimers & FAQs skip false warnings", async () => {
+  const doc = [
+    "According to Civil Code Section 1950.5, a security deposit cannot be deemed \"non-refundable.\"",
+    "QUESTION: CAN A PET DEPOSIT BE MADE NON-REFUNDABLE?",
+  ].join("\n");
+  const res = await StatuteBookApp.auditLeaseClauses("US-CA", doc);
+  assert.equal(res.findings.some((f) => f.id === "non-refundable-deposit"), false);
+});
+
 console.log(`\nALL ${passed} TESTS PASSED`);

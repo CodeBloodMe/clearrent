@@ -58,9 +58,23 @@ export class StatuteBookApp {
     // 1. Monthly rent detection (USD/CAD/AUD $ or GBP £)
     let rent = Number(monthlyRent || 0);
     if (!rent) {
-      const mRent = text.match(/monthly\s+rent[^$£\d]{0,20}?[$£]?\s*([\d,]+(?:\.\d{1,2})?)/i)
-        || text.match(/rent\s+(?:of|is|:)\s*[$£]\s*([\d,]+(?:\.\d{1,2})?)/i);
-      if (mRent) rent = Number(mRent[1].replace(/,/g, ""));
+      // Require an explicit currency symbol ($ / £) and a plausible monthly rent (>= 100)
+      // so section numbers, page numbers, "30-day", and late-fee thresholds ("exceeds $500") don't falsely match.
+      const rentPatterns = [
+        /(?:monthly\s+rent|base\s+rent|rent\s+(?:of|is|:))[^$£\n]{0,28}?[$£]\s*([\d,]+(?:\.\d{1,2})?)/gi,
+      ];
+      for (const re of rentPatterns) {
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          const val = Number(m[1].replace(/,/g, ""));
+          const snippet = m[0].toLowerCase();
+          if (val >= 100 && !/\b(exceeds?|more\s+than|above|over|less\s+than|under|up\s+to)\b/.test(snippet)) {
+            rent = val;
+            break;
+          }
+        }
+        if (rent) break;
+      }
     }
 
     // 2. Security deposit / rental bond extraction
@@ -78,14 +92,20 @@ export class StatuteBookApp {
       depositMonths = depositAmount / rent;
     }
 
-    // Helper: detect if a keyword hit sits inside a negated/explanatory sentence (e.g., "cannot be used as a damage deposit")
-    const hasUnnegatedMatch = (re, windowBefore = 110) => {
+    // Helper: detect if a keyword hit sits inside a negated/explanatory sentence or FAQ question
+    const hasUnnegatedMatch = (re, windowBefore = 110, checkInside = false) => {
       const globalRe = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
       let m;
       while ((m = globalRe.exec(text)) !== null) {
+        const lineStart = text.lastIndexOf("\n", m.index) + 1;
+        const lineEndIdx = text.indexOf("\n", m.index + m[0].length);
+        const line = text.slice(lineStart, lineEndIdx === -1 ? text.length : lineEndIdx).trim();
+        if (/^(question|q)\s*:/i.test(line) || /\?\s*$/.test(line)) continue;
         const prefix = text.slice(Math.max(0, m.index - windowBefore), m.index).replace(/\s+/g, " ");
-        const negated = /\b(cannot|can't|not\s+permitted|not\s+allowed|does\s+not\s+have\s+to|prohibited|illegal|forbidden|unlawful|no\s+other\s+form\s+of|never\s+require|may\s+not\s+charge|not\s+required\s+to\s+pay)\b/i.test(prefix);
-        if (!negated) return true;
+        const negRe = /\b(cannot|can't|not\s+permitted|not\s+allowed|does\s+not\s+have\s+to|prohibited|illegal|forbidden|unlawful|no\s+other\s+form\s+of|never\s+require|may\s+not\s+charge|may\s+not\s+be|not\s+required\s+to\s+pay|cannot\s+be\s+deemed|never)\b/i;
+        if (negRe.test(prefix)) continue;
+        if (checkInside && negRe.test(m[0].replace(/\s+/g, " "))) continue;
+        return true;
       }
       return false;
     };
@@ -206,8 +226,18 @@ export class StatuteBookApp {
       });
     }
 
-    // 7. Entry without written advance notice
-    const entryHit = /enter(?:\s+the\s+(?:premises|unit|property))?\s+at\s+any\s+time(?:\s+without\s+(?:prior\s+)?notice)?/i.test(text);
+    // 7. Entry without written advance notice (skips clauses scoped strictly to emergencies)
+    const entryRe = /enter(?:\s+the\s+(?:premises|unit|property))?\s+at\s+any\s+time(?:\s+without\s+(?:prior\s+|advance\s+)?notic(?:e|ification))?/gi;
+    let entryHit = false;
+    let em;
+    while ((em = entryRe.exec(text)) !== null) {
+      const after = text.slice(em.index + em[0].length, em.index + em[0].length + 100).replace(/\s+/g, " ");
+      const isEmergencyOnly = /\b(emergenc(?:y|ies)|imminent\s+(?:danger|threat|hazard)|life[-\s]threatening|fire|flood|gas\s+leak)\b/i.test(after);
+      if (!isEmergencyOnly) {
+        entryHit = true;
+        break;
+      }
+    }
     if (entryHit) {
       const entryRule = j.rules.find((r) => r.id.includes("entry"));
       findings.push({
@@ -223,8 +253,8 @@ export class StatuteBookApp {
       });
     }
 
-    // 8. Non-refundable deposit phrasing (same-clause proximity + negation-safe)
-    if (hasUnnegatedMatch(/non-refundable[^.\n]{0,40}?\b(?:deposit|bond)\b|\b(?:deposit|bond)\b[^.\n]{0,40}?non-refundable/i, 60)) {
+    // 8. Non-refundable deposit phrasing (same-clause proximity + negation-safe inside & before + FAQ-safe)
+    if (hasUnnegatedMatch(/non-refundable[^.\n]{0,40}?\b(?:deposit|bond)\b|\b(?:deposit|bond)\b[^.\n]{0,40}?non-refundable/i, 60, true)) {
       const r = ruleById("deposit") || ruleById("bond") || j.rules[0];
       findings.push({
         id: "non-refundable-deposit",
