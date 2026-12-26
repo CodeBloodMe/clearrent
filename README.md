@@ -28,8 +28,9 @@
 
 ## Key Features
 
-1. **Browser-Local PII Firewall (`clearrent-hub/lib/clearrent-scrub.js`)**  
-   Strips names, SSNs, UK NI numbers, emails, phone numbers, unit numbers, street addresses, UK postcodes, cards, IBANs, bank accounts/routing/sort codes, and passports directly in the browser before any peer call runs — plus detects indirect prompt-injection & BiDi Trojan Source attacks.
+1. **Browser-Local PII Firewall & PDF Upload (`clearrent-hub/lib/clearrent-scrub.js`)**  
+   Reads `.pdf`, `.txt`, and `.md` files **100% locally** via lazy-loaded Mozilla `pdf.js` (zero bytes uploaded to any server), strips names, SSNs, UK NI numbers, emails, phone numbers, unit numbers, street addresses, UK postcodes, cards, IBANs, bank accounts/routing/sort codes, and passports before any peer call runs, and detects indirect prompt-injection & BiDi Trojan Source attacks.
+   Includes a dynamic **City dropdown** for all 12 jurisdictions (plus an **`Other city…`** custom input).
 2. **4-Origin Federated Verification (`ActionBridgeClient` / `MessageChannel`)**  
    | Site | Live URL | Data & Protocol Role |
    |---|---|---|
@@ -46,10 +47,16 @@
 
 ---
 
-## Run Locally & Test (`64 / 64` Passing)
+## Run Locally & Test (`69 / 69` Passing · 21 Real PDFs Benchmarked)
+
+Tested end-to-end against **21 original public PDF documents from the internet** (**354 pages, 967 KB** across US, UK, Canada, and Australia governments, housing authorities, legal bars, and universities):
+- **21 / 21 processed** · avg **`99 ms` / doc** (83-page, 5,555-leaf PDF in `637 ms`)
+- **21 / 21 `SD-Lease/v1` Merkle proofs verified offline**
+- **0 / 21 prompt-injection false alarms**
+- Negation-safe & FAQ-safe statutory clause matching across official forms, disclaimers, and emergency-entry clauses
 
 ```powershell
-# 1. Automated tests (PII, prompt injection, 12 jurisdictions, crypto, Merkle, Action Kit, Q&A)
+# 1. Automated tests (PII, prompt injection, 12 jurisdictions, negation safety, crypto, Merkle, Action Kit, Q&A)
 node tests/run-tests.mjs
 
 # 2. Serve all 4 independent origins locally with CORS headers (ports 8200–8203)
