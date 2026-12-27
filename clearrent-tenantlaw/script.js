@@ -212,7 +212,22 @@ export class StatuteBookApp {
     }
 
     // 6. Broad waiver of tenant rights
-    const waiverHit = /waiv(?:e|es|ing)\s+(?:any|all|the)?\s*(?:tenant\s*)?(?:statutory\s*)?(?:rights|habitability|notice|remedies|trial\s+by\s+jury)/i.test(text);
+    // Inspect each occurrence so a denial cannot hide a separate affirmative clause.
+    function polarity(index) {
+      const prefix = text.slice(0,index).split(/[.!?;\n,]|\b(?:but|however)\b/i).pop().trim();
+      const negatives = prefix.match(/\b(?:no|never|not|cannot|without|[a-z]+n['’]t)\b/gi) || [];
+      if (negatives.length > 1 || /\bnot\s+only\b/i.test(prefix)) return "uncertain";
+      if (/\b(?:no\s+tenant|never|not|cannot|without|[a-z]+n['’]t)(?:\s+(?:agree[s]?|be|required|allowed|to|expressly|hereby|ever|voluntarily|may|shall|will|permitted))*$/i.test(prefix)) return "negative";
+      return negatives.length ? "uncertain" : "positive";
+    }
+    const matches = [...text.matchAll(/\bwaiv(?:e|es|ing)\s+(?:(?:any|all|the|their|tenant|statutory)\s+)*(?:rights|habitability|notice|remedies|trial\s+by\s+jury)\b/gi)];
+    const waiverHit = matches.some(m => polarity(m.index) === "positive");
+    if (!waiverHit && matches.some(m => polarity(m.index) === "uncertain")) {
+      const r = ruleById("waiver") || j.rules[0];
+      findings.push({id:"waiver-uncertain",severity:"warn",title:"Check the wording about rights",
+        detail:"This clause has an ambiguous negative. Ask for clarification before relying on it.",
+        citation:r.citation,quote:r.quote,sourceUrl:r.sourceUrl});
+    }
     if (waiverHit) {
       const r = ruleById("waiver") || j.rules[0];
       findings.push({
@@ -227,11 +242,12 @@ export class StatuteBookApp {
     }
 
     // 7. Entry without written advance notice (skips clauses scoped strictly to emergencies)
-    const entryRe = /enter(?:\s+the\s+(?:premises|unit|property))?\s+at\s+any\s+time(?:\s+without\s+(?:prior\s+|advance\s+)?notic(?:e|ification))?/gi;
+    const entryRe = /\benter(?:\s+the\s+(?:premises|unit|property))?\s+(?:at\s+any\s+time|without\s+(?:(?:prior|written|advance)\s+)*notic(?:e|ification))/gi;
     let entryHit = false;
     let em;
     while ((em = entryRe.exec(text)) !== null) {
-      const after = text.slice(em.index + em[0].length, em.index + em[0].length + 100).replace(/\s+/g, " ");
+      if (polarity(em.index) === "negative") continue;
+      const after = text.slice(0,em.index).split(/[.!?;\n]/).pop() + " " + text.slice(em.index + em[0].length).split(/[.!?;\n]/)[0];
       const isEmergencyOnly = /\b(emergenc(?:y|ies)|imminent\s+(?:danger|threat|hazard)|life[-\s]threatening|fire|flood|gas\s+leak)\b/i.test(after);
       if (!isEmergencyOnly) {
         entryHit = true;

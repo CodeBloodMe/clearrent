@@ -1,3 +1,4 @@
+import {showDraft,forgetDraft} from "./lib/revision-view.js";
 // ClearRent Hub — Real Open Agentic Web ActionBridgeClient orchestrator,
 // browser-local sly_data PII firewall, and ECDSA P-256 signed verification dossier.
 // Wired 1:1 into StitchMCP's Architectural Ledger design system.
@@ -108,6 +109,7 @@ export class ClearRentApp {
   }
 
   static setDot(id, status) {
+    if (!Object.hasOwn(PEERS,id)) return;
     ClearRentApp.state.peerStatus[id] = status;
     const el = document.getElementById("dot-" + id);
     if (el) el.className = "dot" + (status === "live" ? " live" : status === "err" ? " err" : "");
@@ -119,7 +121,7 @@ export class ClearRentApp {
   }
 
   static askConsent(peer, actionName, payload, blockedCount) {
-    if (document.getElementById("in-auto-consent")?.checked) {
+    if (peer.id !== "mendby" && document.getElementById("in-auto-consent")?.checked) {
       ClearRentApp.log(`Consent auto-approved → ${peer.name}`, "Consent", `Bridge action: ${actionName}`, "consent");
       return Promise.resolve(true);
     }
@@ -129,7 +131,7 @@ export class ClearRentApp {
       document.getElementById("consent-desc").textContent = peer.origin;
       document.getElementById("wire").open = false;
       document.getElementById("wire-action").textContent = actionName;
-      const labels = { jurisdiction: "Jurisdiction", monthly_rent: "Monthly rent", redacted_text: "Redacted lease",
+      const labels = { address:"NYC building", jurisdiction: "Jurisdiction", monthly_rent: "Monthly rent", redacted_text: "Redacted lease",
         entry: "Entry notice", deposit: "Deposit", waiver: "Rights waiver", heat: "Heat", air: "Air quality",
         seismic: "Seismic activity", priority: "Inspection priority", transit: "Transit stops",
         grocery: "Grocery stores", area: "Area", lat: "Latitude", lon: "Longitude" };
@@ -149,6 +151,7 @@ export class ClearRentApp {
       view.scrollTop = 0;
       document.getElementById("consent-payload").textContent = JSON.stringify(payload, null, 2);
       document.getElementById("consent-blocked").textContent =
+        actionName === "open_violations" ? "Only this address goes to Mendby. Remove apartment numbers, names and any other details." :
         actionName === "plan_visit" ? "Only the priority and amenity counts are shared. Missing counts are marked as unavailable." :
         actionName === "plan_inspection" ? "Only these flags are shared. Skipped area checks also appear as “No flag”." :
         `Detected ${blockedCount} private items. Check for missed details before sharing.`;
@@ -193,7 +196,7 @@ export class ClearRentApp {
       ClearRentApp.log(`Bridge executed ← ${peer.name}`, "Result", `${actionName} completed via MessageChannel`, "ok");
       return result;
     } catch (err) {
-      ClearRentApp.setDot(peer.id, "err");
+      if(peer.id!=="mendby") ClearRentApp.setDot(peer.id, "err");
       ClearRentApp.log(`Bridge error ← ${peer.name}`, "Failed", err.message, "blocked");
       throw err;
     } finally {
@@ -208,11 +211,11 @@ export class ClearRentApp {
       try {
         await client.connect(false);
         const catalog = await client.request("catalog");
-        ClearRentApp.setDot(peer.id, "live");
+        if(peer.id!=="mendby") ClearRentApp.setDot(peer.id, "live");
         out[peer.id] = { ok: true, actions: catalog.map((c) => c.name), origin: peer.origin };
         ClearRentApp.log(`Bridge Ping OK ← ${peer.name}`, "Live Bridge", `Actions: ${catalog.map((c) => c.name).join(", ")}`, "bridge");
       } catch (err) {
-        ClearRentApp.setDot(peer.id, "err");
+        if(peer.id!=="mendby") ClearRentApp.setDot(peer.id, "err");
         out[peer.id] = { ok: false, error: err.message, origin: peer.origin };
         ClearRentApp.log(`Bridge Ping Failed ← ${peer.name}`, "Offline", err.message, "blocked");
       } finally {
@@ -224,6 +227,8 @@ export class ClearRentApp {
 
   static resetReview() {
     const st = ClearRentApp.state;
+    document.getElementById("changes").replaceChildren();
+    document.getElementById("next-questions").replaceChildren();
     Object.assign(st, { results: null, dossier: null, merkleCommitment: null, jurisdictionMeta: null, merkleSelected: new Set() });
     document.getElementById("results-section").style.display = "none";
     document.getElementById("merkle-summary-pill").textContent = "Run a new review";
@@ -241,7 +246,7 @@ export class ClearRentApp {
     ClearRentApp.running = true;
     ClearRentApp.resetReview();
     const status = document.getElementById("check-status");
-    const controls = document.querySelectorAll("#pane-check input, #pane-check textarea, #pane-check select, .sample-btn, #demo, .chat-sample-btn");
+    const controls = document.querySelectorAll("#discard-base, #pane-check input, #pane-check textarea, #pane-check select, .sample-btn, #demo, .chat-sample-btn");
     controls.forEach(el => el.disabled = true);
     const area = document.getElementById("include-area").checked ? ClearRentApp.state.area.trim() : "";
     document.querySelector('[data-tab="check"]').click();
@@ -298,6 +303,7 @@ export class ClearRentApp {
       );
 
       ClearRentApp.renderResults();
+      showDraft(ClearRentApp);
       ClearRentApp.renderMerkleBuilder();
       ClearRentApp.renderActionKit();
       ClearRentApp.renderChatContext();
@@ -316,6 +322,7 @@ export class ClearRentApp {
     } finally {
       ClearRentApp.running = false;
       controls.forEach(el => el.disabled = false);
+      if(!document.getElementById("draft-banner").hidden) document.getElementById("in-jur").disabled=true;
       document.getElementById("in-auto-consent").checked = false;
       if (btn) btn.disabled = false;
       if (textSpan) textSpan.textContent = "Check My Lease";
@@ -412,7 +419,7 @@ export class ClearRentApp {
     const walk = r.walkResult;
 
     const lawEl = document.getElementById("v-law");
-    lawEl.textContent = law.failCount > 0 ? `${law.failCount} Red Flag${law.failCount > 1 ? "s" : ""}` : law.warnCount > 0 ? `${law.warnCount} Caution${law.warnCount > 1 ? "s" : ""}` : "No flags";
+    lawEl.textContent = issues.length ? issues.length + (issues.length===1?" concern":" concerns") : "None detected";
     lawEl.className = "font-serif text-[32px] leading-tight " + (law.failCount > 0 ? "text-error" : law.warnCount > 0 ? "text-secondary" : "text-primary");
     document.getElementById("v-law-sub").textContent = `${law.jurisdictionLabel} · ${law.findings.length} checks`;
     document.getElementById("v-law-meta").textContent = `${law.failCount} FAIL · ${law.warnCount} WARN`;
@@ -680,7 +687,7 @@ export class ClearRentApp {
     }
     if (vSavingsSub) {
       vSavingsSub.textContent = overcharges.total > 0
-        ? `${overcharges.items.length} overcharge${overcharges.items.length === 1 ? "" : "s"} flagged`
+        ? "Difference if standard limits apply"
         : "No difference detected";
     }
     if (overcharges.total > 0) {
@@ -767,6 +774,7 @@ export class ClearRentApp {
   static loadSample(jur, activeBtnId) {
     if (ClearRentApp.running) return;
     ClearRentApp.resetReview();
+    forgetDraft();
     const s = SAMPLE_LEASES[jur] || SAMPLE_LEASES["US-CA"];
     document.getElementById("in-auto-consent").checked = false;
     ClearRentApp.state.jurisdiction = jur;
@@ -996,6 +1004,7 @@ export class ClearRentApp {
     });
 
     document.getElementById("include-area").onchange = () => {
+      ClearRentApp.resetReview();
       document.getElementById("in-auto-consent").checked = false;
       const plan = document.getElementById("collaborate").checked;
       const area = document.getElementById("include-area").checked;

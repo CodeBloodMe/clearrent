@@ -36,7 +36,7 @@ async function fixture(code) {
       return res.json();
     });
   if(!r.visit.steps) return json({error:"Walkthrough unavailable"},502);
-  return json({fictional:true,jurisdiction:code, flags:law.findings.filter(f=>f.severity==="fail").map(f=>f.id),
+  return json({fictional:true,fixtureId:code+"-v1",jurisdiction:code, flags:law.findings.filter(f=>["warn","fail"].includes(f.severity)).map(f=>f.id),
     inspection:r.inspection,visit:r.visit, sources:[PEERS.tenantlaw.origin+"/demo/"+code,
       PEERS.hazards.origin+"/actions/plan_inspection",PEERS.livability.origin+"/actions/plan_visit"]});
 }

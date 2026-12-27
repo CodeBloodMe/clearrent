@@ -11,7 +11,7 @@
 - Include the testing instructions. The sample requires no API key or sign-in.
 - Upload 05-merkle-proof.png from the screenshot gallery. Suggested caption — “A renter chooses which clauses to reveal. The verifier checks those lines against the signed lease commitment.” This existing screenshot shows the proof feature. For the cover, a fresh capture of the walkthrough with all three desks connected would highlight the latest changes.
 - Record the browser walkthrough in demo.md with your own spoken explanation in English. Keep it under two minutes. Show only the fictional sample and avoid unrelated trademarks, private credentials or unlicensed material. Upload it publicly to YouTube and paste its URL into Devpost.
-- If you used Mozilla Otari, enter the account email in the organizer field and provide one or two sentences about a problem you actually experienced and a suggested improvement. Keep personal account details out of the public story. Scripted checks and local Llama inference do not establish Otari account usage.
+- If you used Mozilla Otari, enter the account email in the organizer field and provide one or two sentences about a problem you actually experienced and a suggested improvement. Keep personal account details out of the public story. The team tested a self-hosted Otari gateway without a hosted account. Describe that distinction and leave hosted account details blank if they do not apply. The initial cold start failed, and the test now waits for the model catalog before sending a request.
 - Confirm the entrant or team details, review the preview and submit on Devpost.
 
 ## YouTube

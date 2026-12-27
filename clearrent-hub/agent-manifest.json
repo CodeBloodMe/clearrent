@@ -28,6 +28,7 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
+    "https://mendby.pages.dev",
     "https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site",
     "https://clearrent-hazards-oaw.satinfable128.chatgpt.site",
     "https://clearrent-livability-oaw.satinfable128.chatgpt.site"
@@ -35,7 +36,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the three ClearRent peer origins after visitor consent."
+    "note": "Three ClearRent desks plus a separately approved NYC address lookup at Mendby."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

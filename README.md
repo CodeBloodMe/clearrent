@@ -6,11 +6,19 @@
 
 ## Try it without an account or API key
 
-1. Open the hub and click **Try the sample**. Inspect the fictional lease. Eight detected private details have been replaced with placeholders.
+1. Open the hub and click **Try a sample lease**. Inspect the fictional lease. Eight detected private details have been replaced with placeholders.
 2. Approve the StatuteBook request. Review the six flags sent to GeoGuard and the inspection priority sent to WalkScope. Approve both to see the full plan. Leave optional neighborhood lookups off.
 3. Expand **See what was shared**. The California example produces four bridge requests across three desks. The signed report records endpoints, actions, field names and outcomes.
 4. Open the deposit finding and read the linked source. The **$3,200 difference** assumes the standard limit applies. Use **Review the draft reply** to ask about exceptions. No email is sent automatically.
 5. In **Proof**, select only the clauses you want to disclose. Choose **Send to Verifier**, then **Test Tamper** to compare a valid proof with an altered one.
+
+## Compare a second draft
+
+Select **Try a lower deposit**. The $3,200 reduction still leaves four concerns. **Try revised refund terms** leaves two. Open **Compare wording and findings** to inspect the changes. Remove the remaining two clauses to see the walkthrough switch to commute timing. With your own text, choose **Compare another draft** and paste the revision. The redacted baseline stays in tab memory. Editing either the lease or review options invalidates the current report.
+
+## Independent integration
+
+Choose the New York example and check it. Under **NYC building history**, select **Use public example**, then **Check with Mendby**. This separately approved action sends only the building address to [Mendby](https://mendby.pages.dev/). The result comes from a dated snapshot. A positive count adds a repair documentation question. The public example is separate from the fictional rental. [Integration guide and reusable desk example](docs/partner-guide.md).
 
 ## Live deployments
 
@@ -38,13 +46,18 @@ These JSON endpoints take only a fictional example code. The hub calls the three
 | Check | Result | Scope |
 |---|---|---|
 | [Core tests](tests/run-tests.mjs) | 69/69 passed | Redaction, clause matching, proofs, drafts and Q&A |
+| [Revision tests](tests/revisions.test.mjs) | 8/8 passed | Negation, comparisons, model text guard, allowed questions and partner responses |
 | [Review tests](tests/review.test.mjs) | 9/9 passed | Consent, data minimization, optional failures and dependent calls |
 | [Public deployment tests](tests/public-sites.mjs) | 4/4 sites and 3/3 examples passed | CORS, manifests, networks, bridges, alternate heat route, input validation and rules consistency |
-| Browser walkthrough | Passed | California sample, three approvals, four bridge requests, eight redactions and four flagged issues |
+| Browser walkthrough | Passed | California sample, three approvals, four bridge requests, eight redactions and five concerns (four failures and one caution) |
+| [Otari integration](tests/local-otari.mjs) | Passed locally | Self-hosted Otari 0.85.0 streamed a Llama 3 8B selection from the deployed California flags. The model selected deposit-cap. The app supplied the reviewed question. |
+| Independent NYC lookup | Passed in the public browser | Mendby returned 30 open records for its public example in the December 26 snapshot. The visit questions updated. Counts may change. |
 | [Live Llama 3 8B run](docs/live-model-run.json) | Passed | Local GGUF inference selected California and summarized the plan returned by the public example API |
 | [Challenge conformance checker](https://github.com/cognizant-ai-labs/agentic-web/tree/main/conformance) | Scripted overall pass | P1, P3 and P6 passed. P2 skipped live inference, P4 had no irreversible action to test and P5 was not checked. |
 
-The Llama run used a separate [test harness](tests/live-model.mjs). The model loader warned about missing pre-tokenizer metadata in the local GGUF. The run passed its routing and response assertions. Live Otari acceptance remains unverified. These are developer test results, not a judging decision.
+The Llama run used a separate [test harness](tests/live-model.mjs). The model loader warned about missing pre-tokenizer metadata in the local GGUF. The run passed its routing and response assertions. Authenticated hosted Otari acceptance remains unverified. The optional chat display guard checks complete replies before rendering and cannot catch every unsafe suggestion. The landlord question list uses fixed templates. These are developer test results, not a judging decision.
+
+The [Otari harness](tests/local-otari.mjs) ran on December 27 at 14:20 UTC using Docker Desktop and a loopback Ollama-compatible adapter with node-llama-cpp. The model chose an allowed ID, the stream ended with stop, and the resulting question was “Which deposit limit applies, and can you document any exception?” The public no-key workflow selects questions deterministically. The [older free-text run](docs/live-model-run.json) predates the API change to include cautions.
 
 ## What the proof establishes
 
@@ -60,7 +73,7 @@ Use Node.js 22 or newer. The checked-in application needs no install. Run these 
 
 ~~~powershell
 node tests/run-tests.mjs
-node --test tests/review.test.mjs
+node --test tests/review.test.mjs tests/revisions.test.mjs
 node tests/public-sites.mjs
 node serve-clearrent.mjs
 ~~~

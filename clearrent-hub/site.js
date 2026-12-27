@@ -1,3 +1,4 @@
+import "./lib/guarded-client.js";
 import { ChatFollow } from "./chat-follow.js";
 
 (async () => {

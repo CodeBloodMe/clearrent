@@ -12,7 +12,7 @@ async function get(url) {
   return res.json();
 }
 const manifest = await get(hub+"/agent-manifest.json");
-assert.deepEqual(new Set(manifest.allowed_peers),new Set(Object.values(PEERS).map(p=>p.origin)));
+assert.deepEqual(new Set(manifest.allowed_peers),new Set(["https://mendby.pages.dev",...Object.values(PEERS).map(p=>p.origin)]));
 const llama = await getLlama({gpu:false,build:"never"});
 try {
   const model = await llama.loadModel({modelPath});
@@ -30,7 +30,7 @@ try {
   assert.equal(review.inspection.priority,"condition");
   assert.equal(review.visit.priority,review.inspection.priority);
   assert.equal(review.visit.steps.length,3);
-  assert.deepEqual(review.sources.map(url=>new URL(url).origin),manifest.allowed_peers);
+  assert.deepEqual(review.sources.map(url=>new URL(url).origin),Object.values(PEERS).map(p=>p.origin));
   const summary = await session.prompt("The three desks returned these facts: "+JSON.stringify({
     flags:review.flags,inspection:review.inspection.tasks,visit:review.visit.steps
   })+" Write exactly two short sentences for the renter. Ask the landlord about the deposit limit and any exceptions. Then suggest one specific step from the visit plan. Include no names, amounts, or legal conclusions.",{temperature:0,maxTokens:110});

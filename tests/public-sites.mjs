@@ -1,3 +1,6 @@
+import {StatuteBookApp} from "../clearrent-tenantlaw/script.js";
+import {SAMPLE_LEASES} from "../clearrent-hub/lib/samples.js";
+import {scrubPii} from "../clearrent-hub/lib/clearrent-scrub.js";
 import assert from "node:assert/strict";
 import { PEERS } from "../clearrent-hub/lib/peers.js";
 import { readFile } from "node:fs/promises";
@@ -20,6 +23,11 @@ for (const origin of sites) {
 }
 for(const code of ["US-CA","US-NY","GB-ENG"]){
   const demo=await (await request(hub+"/demo/"+code)).json();
+  const {text,tenantName,rent}=SAMPLE_LEASES[code];
+  StatuteBookApp.data=JSON.parse(await readFile("clearrent-tenantlaw/rules.json","utf8"));
+  const local=await StatuteBookApp.auditLeaseClauses(code,scrubPii(text,[tenantName]).redactedText,rent);
+  assert.deepEqual(demo.flags,local.findings.filter(f=>["warn","fail"].includes(f.severity)).map(f=>f.id));
+  assert.equal(demo.fixtureId,code+"-v1");
   assert.equal(demo.jurisdiction,code);
   assert.equal(demo.inspection.priority,demo.visit.priority);
   assert.equal(demo.visit.steps.length,3);
