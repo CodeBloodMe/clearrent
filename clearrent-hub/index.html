@@ -9,50 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            "surface-tint": "#2f6b53",
-            "secondary-fixed-dim": "#e8c086",
-            "on-secondary-fixed": "#281800",
-            "on-tertiary-fixed": "#001e2f",
-            "surface": "#fcf9f2",
-            "surface-container-low": "#f6f3ec",
-            "surface-container": "#f1eee7",
-            "surface-container-lowest": "#ffffff",
-            "outline": "#717974",
-            "outline-variant": "#e3ded3",
-            "primary": "#0c2b21",
-            "primary-container": "#153b2e",
-            "on-primary": "#ffffff",
-            "primary-fixed": "#d8efe4",
-            "primary-fixed-dim": "#a7cfbd",
-            "on-primary-fixed": "#0a2a1e",
-            "secondary": "#8a5a18",
-            "secondary-container": "#fdefd6",
-            "on-surface": "#1c1c18",
-            "on-surface-variant": "#5a605c",
-            "tertiary-fixed": "#d7ecfc",
-            "error": "#b3261e",
-            "error-container": "#fce8e6",
-            "on-error-container": "#8c1d18",
-            "brass": "#a6824b"
-          },
-          fontFamily: {
-            serif: ["Newsreader", "Georgia", "serif"],
-            sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
-            mono: ["JetBrains Mono", "ui-monospace", "monospace"]
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="stylesheet" href="./hub.css" />
   <style>
     body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #fcf9f2; color: #1c1c18; }
     .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; vertical-align: middle; }
+    #results-section, .res-pane { scroll-margin-top: 85px; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .pane, .res-pane { display: none; }
     .pane.active, .res-pane.active { display: block; }
@@ -145,7 +106,7 @@
           Proof
           <span id="trace-count" class="font-mono text-[11px] text-on-surface-variant">0</span>
         </button>
-        <button class="nav-item text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-primary py-5 -mb-[1px] transition" type="button" data-tab="copilot">AI Chat</button>
+        <button class="nav-item text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-primary py-5 -mb-[1px] transition" type="button" aria-controls="pane-copilot" data-tab="copilot">AI Chat</button>
       </nav>
 
       <button id="btn-ping" class="hidden sm:inline-flex items-center gap-2 text-xs text-on-surface-variant hover:text-primary transition shrink-0" type="button" title="Ping all 3 live peer desks">
@@ -175,10 +136,15 @@
               Check your lease before you sign.
             </h1>
             <p class="text-[15px] text-on-surface-variant">
-              Your personal details stay in your browser. We check local tenant laws, hazards, and walkability.
+              Spot questionable charges, read the source and draft a reply. Review the redactions before sharing.
             </p>
           </div>
 
+          <div class="rounded-xl bg-primary-container text-white px-5 py-4 flex flex-wrap justify-between gap-3 items-center">
+            <div><p class="text-xs text-primary-fixed-dim font-semibold">California example · No key needed</p>
+            <p class="font-serif text-2xl mt-1">Would you pay a $6,400 deposit?</p></div>
+            <button id="demo" type="button" class="bg-primary-fixed text-primary rounded-lg font-semibold text-sm px-4 py-2 hover:bg-white">Try the sample</button>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="in-jur">State / Country</label>
@@ -230,6 +196,15 @@
             </div>
           </div>
 
+          <label class="flex items-start gap-3 text-sm cursor-pointer">
+            <input id="collaborate" type="checkbox" checked class="mt-1 rounded text-primary">
+            <span>Build a walkthrough plan with three desks<span class="block text-xs text-on-surface-variant mt-1">GeoGuard gets issue flags. WalkScope gets an inspection priority and amenity counts if available. Each request is yours to approve.</span></span>
+          </label>
+          <label class="flex items-start gap-3 text-sm cursor-pointer">
+            <input id="include-area" type="checkbox" class="mt-1 rounded text-primary">
+            <span>Include live neighborhood checks<span class="block text-xs text-on-surface-variant mt-1">GeoGuard and WalkScope use the selected area and public map services. Leave off for a faster lease review.</span></span>
+          </label>
+          <p id="check-status" role="status" class="text-sm font-medium text-secondary empty:hidden"></p>
           <div class="flex items-center gap-4">
             <button id="btn-run" class="bg-primary-container text-on-primary font-semibold text-sm px-7 py-3 rounded-lg hover:bg-primary transition inline-flex items-center gap-2" type="button">
               <span>Check My Lease</span>
@@ -237,7 +212,7 @@
             </button>
             <span class="text-xs text-on-surface-variant flex items-center gap-1.5">
               <span class="material-symbols-outlined text-[15px] text-surface-tint">lock</span>
-              Scrubbed locally before checking
+              Review the preview for missed details
             </span>
           </div>
         </section>
@@ -268,7 +243,7 @@
               </div>
               <label class="flex items-center gap-2 cursor-pointer text-xs text-on-surface-variant">
                 <input id="in-auto-consent" type="checkbox" class="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" />
-                <span>Skip confirmation popups when checking desks</span>
+                <span>Approve all selected desks automatically for this check</span>
               </label>
             </div>
           </details>
@@ -278,8 +253,27 @@
       <!-- ══════════════════════════════════════════════════════════════ -->
       <!-- RESULTS — Calm summary strip + 3 focused views (zero overload) -->
       <!-- ══════════════════════════════════════════════════════════════ -->
-      <div id="results-section" style="display:none;" class="border-t border-outline-variant pt-10 space-y-8">
+      <div id="results-section" tabindex="-1" style="display:none;" class="border-t border-outline-variant pt-10 space-y-8">
 
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div><h2 class="font-serif text-3xl text-primary">Your lease review</h2>
+          <p class="text-sm text-on-surface-variant mt-1">Check which exceptions apply before relying on an estimate.</p></div>
+          <button id="go-fix" class="bg-primary text-white text-sm font-semibold px-5 py-3 rounded-lg">Review the draft reply</button>
+        </div>
+        <details class="rounded-xl bg-primary-fixed/40 px-5 py-4 text-sm">
+          <summary class="cursor-pointer font-semibold text-primary" id="receipt-summary"></summary>
+          <div id="receipt" class="mt-3 space-y-2 text-xs break-words"></div>
+        </details>
+        <section id="handoff" hidden class="rounded-xl border border-outline-variant bg-white p-5">
+          <h3 class="font-serif text-2xl text-primary">Your walkthrough plan</h3>
+          <div id="plan-steps" class="mt-4 grid sm:grid-cols-3 gap-5 text-sm"></div>
+          <details id="model-evidence" class="mt-5 border-t border-outline-variant pt-4 text-sm">
+            <summary class="cursor-pointer font-semibold text-primary">How a live model used the California example</summary>
+            <p class="mt-2 text-on-surface-variant">Recorded test · Llama 3 8B selected California and summarized the three public desks. This example uses fictional data and is separate from your review.</p>
+            <blockquote class="my-3 border-l-2 border-brass pl-4">As a renter, you should ask your landlord about the deposit limit and any exceptions to ensure you understand the terms of your lease. Additionally, you may want to schedule a daylight walkthrough with the landlord and bring a condition checklist to document the property's condition before moving in.</blockquote>
+            <a href="./live-model-run.json" target="_blank" rel="noopener" class="underline">See the test record</a>
+          </details>
+        </section>
         <!-- Open Typographic Summary Row (hairlines, no heavy boxes) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
           <div>
@@ -290,7 +284,7 @@
           </div>
 
           <div class="lg:border-l lg:border-outline-variant lg:pl-8">
-            <div class="text-xs font-medium text-on-surface-variant mb-1">Possible Savings</div>
+            <div class="text-xs font-medium text-on-surface-variant mb-1">Amount to question</div>
             <div id="v-savings" class="font-serif text-[32px] leading-tight text-surface-tint tabular-nums">$0</div>
             <div id="v-savings-sub" class="text-xs text-on-surface-variant mt-1">Above legal caps</div>
           </div>
@@ -503,7 +497,7 @@
         </div>
         <div class="inline-flex bg-surface-container rounded-lg p-1 self-start shrink-0" role="tablist">
           <button id="btn-chat-mode-local" class="text-xs font-semibold px-3.5 py-1.5 rounded-md bg-white text-primary shadow-sm transition" type="button">Instant Q&amp;A</button>
-          <button id="btn-chat-mode-agent" class="text-xs font-semibold px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition" type="button">Use AI Key (BYOK)</button>
+          <button aria-controls="chat-panel-agent" id="btn-chat-mode-agent" class="text-xs font-semibold px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-primary transition" type="button">Use AI Key (BYOK)</button>
         </div>
       </div>
 

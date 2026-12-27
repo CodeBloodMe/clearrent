@@ -1,68 +1,90 @@
-# ClearRent — Check Your Lease Before You Sign
+# ClearRent
 
-> **Open Agentic Web Challenge (Cognizant / Devpost) Submission**  
-> Four live, CORS-enabled Open Agentic Websites (MVP Profile 0.3) that communicate through **sandboxed iframe `ActionBridgeClient` (`MessageChannel`) bridges** — zero backend servers, 100% live public APIs, verbatim official statutes across 12 jurisdictions, **`SD-Lease/v1` salted Merkle-tree selective disclosure**, a practical **Fix & Email Action Kit**, and an **Instant Q&A (no API key)** assistant alongside the official BYOK runtime.
+**Would you pay a $6,400 deposit on a $3,200 apartment?** ClearRent helps renters check a lease, ask the landlord a specific question and decide what to inspect during a walkthrough. Each specialist sees only the fields the renter approves.
 
-**Live Demo:** https://codebloodme.github.io/clearrent/clearrent-hub/  
-**Source Code:** https://github.com/CodeBloodMe/clearrent
+[**Try the live demo**](https://clearrent-hub-oaw.satinfable128.chatgpt.site/) · [Agent manifest](https://clearrent-hub-oaw.satinfable128.chatgpt.site/agent-manifest.json) · [Published network](https://clearrent-hub-oaw.satinfable128.chatgpt.site/clearrent_hub.network.json) · [Live model test record](https://clearrent-hub-oaw.satinfable128.chatgpt.site/live-model-run.json)
 
----
+## Try it without an account or API key
 
-## Screenshots
+1. Open the hub and click **Try the sample**. Inspect the fictional lease. Eight detected private details have been replaced with placeholders.
+2. Approve the StatuteBook request. Review the six flags sent to GeoGuard and the inspection priority sent to WalkScope. Approve both to see the full plan. Leave optional neighborhood lookups off.
+3. Expand **See what was shared**. The California example produces four bridge requests across three desks. The signed report records endpoints, actions, field names and outcomes.
+4. Open the deposit finding and read the linked source. The **$3,200 difference** assumes the standard limit applies. Use **Review the draft reply** to ask about exceptions. No email is sent automatically.
+5. In **Proof**, select only the clauses you want to disclose. Choose **Send to Verifier**, then **Test Tamper** to compare a valid proof with an altered one.
 
-| Check Lease & Live Privacy Preview | Statutory Issues & Official Quotes |
-|---|---|
-| ![Check Lease Home](docs/screenshots/01-home-privacy.png) | ![Issues Found](docs/screenshots/02-issues-found.png) |
+## Live deployments
 
-| Fix & Email Action Kit ($3,200 Saved) | Live Neighborhood Data & Proof |
-|---|---|
-| ![Fix and Email](docs/screenshots/03-fix-and-email.png) | ![Neighborhood and Proof](docs/screenshots/04-neighborhood-proof.png) |
+Each link opens a separately deployed HTTPS site with its own browser runtime and manifest. All four deployments have the same owner.
 
-| `SD-Lease/v1` Salted Merkle Selective Disclosure | AI Chat — Instant Q&A (Zero API Key) |
-|---|---|
-| ![Merkle Proof](docs/screenshots/05-merkle-proof.png) | ![Instant Q&A](docs/screenshots/06-ai-chat-instant.png) |
+| Live site | Input | Output | Inspect |
+|---|---|---|---|
+| [ClearRent Hub](https://clearrent-hub-oaw.satinfable128.chatgpt.site/) | Pasted text or locally extracted PDF text | Redaction preview, approvals, draft reply and signed report | [Source](clearrent-hub/) |
+| [StatuteBook](https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site/) | Redacted text, jurisdiction and monthly rent | Clause checks and citations for 12 jurisdictions | [Manifest](https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site/agent-manifest.json) |
+| [GeoGuard](https://clearrent-hazards-oaw.satinfable128.chatgpt.site/) | Six issue and hazard flags | Inspection tasks and priority | [Manifest](https://clearrent-hazards-oaw.satinfable128.chatgpt.site/agent-manifest.json) |
+| [WalkScope](https://clearrent-livability-oaw.satinfable128.chatgpt.site/) | Priority and amenity counts when available | Visit order and route suggestions | [Manifest](https://clearrent-livability-oaw.satinfable128.chatgpt.site/agent-manifest.json) |
 
-![Federated BYOK Runtime](docs/screenshots/07-ai-chat-byok.png)
+The hub reads the desks’ action catalogs and invokes their actions in sandboxed frames over MessageChannel. A deposit concern prioritizes documenting the property's condition. A heat alert moves the cooling check first. Declining GeoGuard's inspection request stops the dependent visit call.
 
----
+Optional neighborhood checks share a selected area and, when available, coarse coordinates with the relevant desks. They use OpenStreetMap, Open-Meteo and USGS. A declined or failed area lookup leaves the lease review usable.
 
-## Key Features
+### Inspect the public examples
 
-1. **Browser-Local PII Firewall & PDF Upload (`clearrent-hub/lib/clearrent-scrub.js`)**  
-   Reads `.pdf`, `.txt`, and `.md` files **100% locally** via lazy-loaded Mozilla `pdf.js` (zero bytes uploaded to any server), strips names, SSNs, UK NI numbers, emails, phone numbers, unit numbers, street addresses, UK postcodes, cards, IBANs, bank accounts/routing/sort codes, and passports before any peer call runs, and detects indirect prompt-injection & BiDi Trojan Source attacks.
-   Includes a dynamic **City dropdown** for all 12 jurisdictions (plus an **`Other city…`** custom input).
-2. **4-Origin Federated Verification (`ActionBridgeClient` / `MessageChannel`)**  
-   | Site | Live URL | Data & Protocol Role |
-   |---|---|---|
-   | **ClearRent Hub** | `/clearrent-hub/` | Local PII firewall, `SD-Lease/v1` proofs, ECDSA P-256 dossiers, Action Kit, Instant Q&A + official BYOK runtime |
-   | **StatuteBook Desk** | `/clearrent-tenantlaw/` | **12 verified jurisdictions** with verbatim official quotes & `.gov`/`.gov.uk`/`ontario.ca`/`legislation.nsw.gov.au` links (`US-CA`, `US-NY`, `US-MA`, `US-NJ`, `US-IL`, `US-FL`, `US-CO`, `US-TX`, `US-WA`, `GB-ENG`, `CA-ON`, `AU-NSW`) |
-   | **GeoGuard Desk** | `/clearrent-hazards/` | **Live** OpenStreetMap Nominatim + Open-Meteo Air Quality & 7-Day Weather + USGS Earthquakes (`M2.5+`, 150 km / 365d) |
-   | **WalkScope Desk** | `/clearrent-livability/` | **Live** OpenStreetMap Overpass 800m amenity count (transit, grocery, clinics, parks, schools) |
-3. **`SD-Lease/v1` Salted Merkle-Tree Selective Disclosure (`clearrent-hub/lib/merkle-disclosure.js`)**  
-   Per-clause 128-bit CSPRNG random salts (RFC 9901 SD-JWT pattern) + RFC 6962 domain separation (`0x00` leaf / `0x01` internal node) + ECDSA P-256 signed root. Tenants prove flagged clauses came verbatim from their lease while hiding PII lines behind salted hashes — verifiable completely offline.
-4. **Practical Action Kit (`clearrent-hub/lib/action-kit.js`)**  
-   Calculates exact overcharges above statutory caps (e.g., `$3,200` on CA example), drafts zero-PII **`To Landlord`** and **`To Legal Aid`** emails (referencing the `SD-Lease/v1` root), generates compliant replacement wording (redlines), builds a hazard- & law-aware move-in checklist, and supports `Copy`, `mailto:`, `.txt`, and `Print / PDF`.
-5. **AI Chat — Instant Q&A + Official BYOK Runtime (`clearrent-hub/lib/lease-qa.js`)**  
-   Default **Instant Q&A** answers questions immediately with **zero API key** strictly from verified `rules.json` and live peer results. Switch to **Use AI Key (BYOK)** to connect your own Otari, OpenRouter, Google AI Studio, Groq, OpenAI, or Anthropic key across all 3 peer desks.
+[California](https://clearrent-hub-oaw.satinfable128.chatgpt.site/demo/US-CA) · [New York](https://clearrent-hub-oaw.satinfable128.chatgpt.site/demo/US-NY) · [England](https://clearrent-hub-oaw.satinfable128.chatgpt.site/demo/GB-ENG)
 
----
+These JSON endpoints take only a fictional example code. The hub calls the three Workers over HTTPS using the [same review logic](clearrent-hub/lib/review.js) as the interactive browser flow. The browser uses deterministic actions. Instant Q&A works without a key. Optional model-backed chat uses the Open Agentic Web runtime and the visitor's chosen provider.
 
-## Run Locally & Test (`69 / 69` Passing · 21 Real PDFs Benchmarked)
+## Verification · December 27, 2026
 
-Tested end-to-end against **21 original public PDF documents from the internet** (**354 pages, 967 KB** across US, UK, Canada, and Australia governments, housing authorities, legal bars, and universities):
-- **21 / 21 processed** · avg **`99 ms` / doc** (83-page, 5,555-leaf PDF in `637 ms`)
-- **21 / 21 `SD-Lease/v1` Merkle proofs verified offline**
-- **0 / 21 prompt-injection false alarms**
-- Negation-safe & FAQ-safe statutory clause matching across official forms, disclaimers, and emergency-entry clauses
+| Check | Result | Scope |
+|---|---|---|
+| [Core tests](tests/run-tests.mjs) | 69/69 passed | Redaction, clause matching, proofs, drafts and Q&A |
+| [Review tests](tests/review.test.mjs) | 9/9 passed | Consent, data minimization, optional failures and dependent calls |
+| [Public deployment tests](tests/public-sites.mjs) | 4/4 sites and 3/3 examples passed | CORS, manifests, networks, bridges, alternate heat route, input validation and rules consistency |
+| Browser walkthrough | Passed | California sample, three approvals, four bridge requests, eight redactions and four flagged issues |
+| [Live Llama 3 8B run](docs/live-model-run.json) | Passed | Local GGUF inference selected California and summarized the plan returned by the public example API |
+| [Challenge conformance checker](https://github.com/cognizant-ai-labs/agentic-web/tree/main/conformance) | Scripted overall pass | P1, P3 and P6 passed. P2 skipped live inference, P4 had no irreversible action to test and P5 was not checked. |
 
-```powershell
-# 1. Automated tests (PII, prompt injection, 12 jurisdictions, negation safety, crypto, Merkle, Action Kit, Q&A)
+The Llama run used a separate [test harness](tests/live-model.mjs). The model loader warned about missing pre-tokenizer metadata in the local GGUF. The run passed its routing and response assertions. Live Otari acceptance remains unverified. These are developer test results, not a judging decision.
+
+## What the proof establishes
+
+![ClearRent proof builder with selected clauses and the verifier’s successful result](docs/screenshots/05-merkle-proof.png)
+
+The browser generates the signing key. The [selective disclosure proof](clearrent-hub/lib/merkle-disclosure.js) checks selected lines against a signed commitment while withholding other lines. It cannot establish who wrote or signed the original lease. The receipt covers the hub's bridge calls only.
+
+[Redaction](clearrent-hub/lib/clearrent-scrub.js) can miss personal details. Inspect each payload before sharing. StatuteBook accepts up to 16,000 redacted characters per excerpt. Model chat can send messages and tool results to the selected provider. The rules are an educational snapshot. Check the linked sources and applicable exceptions before relying on an estimate.
+
+## Run and test
+
+Use Node.js 22 or newer. The checked-in application needs no install. Run these commands from the repository root.
+
+~~~powershell
 node tests/run-tests.mjs
-
-# 2. Serve all 4 independent origins locally with CORS headers (ports 8200–8203)
+node --test tests/review.test.mjs
+node tests/public-sites.mjs
 node serve-clearrent.mjs
-```
+~~~
 
-Open **http://127.0.0.1:8200/** (or visit the live HTTPS deployment at https://codebloodme.github.io/clearrent/clearrent-hub/).
+Open [the local hub](http://127.0.0.1:8200/) with ports 8200–8203 free. Internet access is needed for the public tests, live data, external fonts, PDF.js and model-backed chat.
 
-*Disclaimer: StatuteBook provides educational statutory checks only — not legal advice.*
+With a separate checkout of the [challenge repository](https://github.com/cognizant-ai-labs/agentic-web) at spec-repo, repeat the public scripted check.
+
+~~~powershell
+node spec-repo/conformance/check_site.mjs https://clearrent-hub-oaw.satinfable128.chatgpt.site/ --scripted-only
+~~~
+
+To reproduce the live model run, set CLEARRENT_GGUF to a compatible local instruct model file. The test writes docs/live-model-run.json. Review the output before updating the hosted copy.
+
+~~~powershell
+npm install --prefix ./node_modules/live-inference --ignore-scripts node-llama-cpp@3.22.5
+node tests/live-model.mjs
+~~~
+
+After editing utility classes, rebuild the hub stylesheet.
+
+~~~powershell
+npm install --no-save --no-package-lock tailwindcss@3.4.17 @tailwindcss/forms@0.5.10
+node node_modules/tailwindcss/lib/cli.js -c tailwind.config.cjs -o clearrent-hub/hub.css --minify
+~~~
+
+[Deployment notes](deploy/README.md) · [Devpost submission](docs/devpost.md) · [Browser demo outline](docs/demo.md)

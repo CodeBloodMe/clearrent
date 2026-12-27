@@ -2,6 +2,7 @@
 // browser-local sly_data PII firewall, and ECDSA P-256 signed verification dossier.
 // Wired 1:1 into StitchMCP's Architectural Ledger design system.
 
+import { review } from "./lib/review.js";
 import { ActionBridgeClient } from "./runtime/action-transport.js";
 import { scrubPii, assertNoPiiLeak, detectPromptInjection, signDossier, verifyDossier } from "./lib/clearrent-scrub.js";
 import {
@@ -19,58 +20,7 @@ import {
 } from "./lib/action-kit.js";
 import { answerLeaseQuestion } from "./lib/lease-qa.js";
 
-const IS_LOCAL = typeof location !== "undefined" && ["127.0.0.1", "localhost"].includes(location.hostname);
-const PEERS = IS_LOCAL ? {
-  tenantlaw: {
-    id: "tenantlaw",
-    name: "StatuteBook Tenant Law Desk",
-    origin: "http://127.0.0.1:8203",
-    bridgeUrl: "http://127.0.0.1:8203/bridge/action-bridge.html",
-    manifestUrl: "http://127.0.0.1:8203/agent-manifest.json",
-    networkUrl: "http://127.0.0.1:8203/statutebook_tenantlaw",
-  },
-  hazards: {
-    id: "hazards",
-    name: "GeoGuard Hazard Desk",
-    origin: "http://127.0.0.1:8201",
-    bridgeUrl: "http://127.0.0.1:8201/bridge/action-bridge.html",
-    manifestUrl: "http://127.0.0.1:8201/agent-manifest.json",
-    networkUrl: "http://127.0.0.1:8201/geoguard_hazards",
-  },
-  livability: {
-    id: "livability",
-    name: "WalkScope Neighborhood Desk",
-    origin: "http://127.0.0.1:8202",
-    bridgeUrl: "http://127.0.0.1:8202/bridge/action-bridge.html",
-    manifestUrl: "http://127.0.0.1:8202/agent-manifest.json",
-    networkUrl: "http://127.0.0.1:8202/walkscope_livability",
-  },
-} : {
-  tenantlaw: {
-    id: "tenantlaw",
-    name: "StatuteBook Tenant Law Desk",
-    origin: "https://codebloodme.github.io",
-    bridgeUrl: "https://codebloodme.github.io/clearrent/clearrent-tenantlaw/bridge/action-bridge.html",
-    manifestUrl: "https://codebloodme.github.io/clearrent/clearrent-tenantlaw/agent-manifest.json",
-    networkUrl: "https://codebloodme.github.io/clearrent/clearrent-tenantlaw/statutebook_tenantlaw",
-  },
-  hazards: {
-    id: "hazards",
-    name: "GeoGuard Hazard Desk",
-    origin: "https://codebloodme.github.io",
-    bridgeUrl: "https://codebloodme.github.io/clearrent/clearrent-hazards/bridge/action-bridge.html",
-    manifestUrl: "https://codebloodme.github.io/clearrent/clearrent-hazards/agent-manifest.json",
-    networkUrl: "https://codebloodme.github.io/clearrent/clearrent-hazards/geoguard_hazards",
-  },
-  livability: {
-    id: "livability",
-    name: "WalkScope Neighborhood Desk",
-    origin: "https://codebloodme.github.io",
-    bridgeUrl: "https://codebloodme.github.io/clearrent/clearrent-livability/bridge/action-bridge.html",
-    manifestUrl: "https://codebloodme.github.io/clearrent/clearrent-livability/agent-manifest.json",
-    networkUrl: "https://codebloodme.github.io/clearrent/clearrent-livability/walkscope_livability",
-  },
-};
+import { PEERS } from "./lib/peers.js";
 
 const CITIES_BY_JURISDICTION = {
   "US-CA": [
@@ -110,47 +60,7 @@ const CITIES_BY_JURISDICTION = {
   "AU-NSW": ["Sydney, NSW", "Newcastle, NSW", "Wollongong, NSW", "Parramatta, NSW", "Byron Bay, NSW"],
 };
 
-const SAMPLE_LEASES = {
-  "US-CA": {
-    area: "Mission District, San Francisco, CA",
-    rent: 3200,
-    tenantName: "Maya Chen",
-    text: `RESIDENTIAL LEASE AGREEMENT — CALIFORNIA
-Tenant: Maya Chen | Email: maya.chen@example.com | Phone: (415) 555-0192 | SSN: 123-45-6789
-Premises: 742 Evergreen Terrace, Apt 4B, San Francisco, CA
-Bank Account: 994821004455 | Routing Number: 121000358
-
-1. RENT: Monthly rent is $3,200 due on the 1st of each month.
-2. SECURITY DEPOSIT: Tenant shall pay a non-refundable security deposit of $6,400 (2 months' rent). Deposit refund statement will be returned within 45 days after move-out.
-3. ENTRY: Landlord may enter the unit at any time without notice for inspections.
-4. WAIVER: Tenant agrees to waive all statutory rights and habitability remedies.`,
-  },
-  "US-NY": {
-    area: "Astoria, Queens, New York, NY",
-    rent: 2800,
-    tenantName: "David Okafor",
-    text: `RESIDENTIAL LEASE AGREEMENT — NEW YORK
-Tenant: David Okafor | Email: david.o@example.com | Phone: (212) 555-0148 | Passport: P9842104
-Premises: 3110 Broadway Ave, Apt 6C, Astoria, NY
-
-1. Monthly rent is $2,800.
-2. Application fee is $95 (non-refundable).
-3. Security deposit is $5,600, refunded within 30 days after vacation.
-4. Late fee of 10% applies immediately after the 1st.`,
-  },
-  "GB-ENG": {
-    area: "Camden Town, London, UK",
-    rent: 2200,
-    tenantName: "Priya Patel",
-    text: `ASSURED SHORTHOLD TENANCY — ENGLAND
-Tenant: Priya Patel | Email: priya.patel@example.co.uk | Phone: 020 7946 0958
-Premises: 14 Camden Road, Flat 2, London
-
-1. Monthly rent is £2,200.
-2. Tenancy deposit is 8 weeks' rent (£4,061).
-3. Administrative referencing fee is £250 payable prior to move-in.`,
-  },
-};
+import { SAMPLE_LEASES } from "./lib/samples.js";
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -215,11 +125,13 @@ export class ClearRentApp {
     }
     return new Promise((resolve) => {
       const bg = document.getElementById("consent-bg");
-      document.getElementById("consent-title").textContent = `Invoke ${peer.name} via action bridge?`;
+      document.getElementById("consent-title").textContent = ({ plan_inspection: "Let GeoGuard prioritize your inspection?", plan_visit: "Let WalkScope plan the visit?" })[actionName] || `Share with ${peer.name}?`;
       document.getElementById("consent-desc").textContent = `Origin: ${peer.origin} · Sandboxed iframe + MessageChannel · Action: ${actionName}`;
       document.getElementById("consent-payload").textContent = JSON.stringify(payload, null, 2);
       document.getElementById("consent-blocked").textContent =
-        `Egress Firewall: ${blockedCount} private PII item(s) + tenant name "${ClearRentApp.state.tenantName}" remain locked inside browser-local sly_data.`;
+        actionName === "plan_visit" ? "Only the priority and amenity counts are shared. A count of −1 means no data was requested or available." :
+        actionName === "plan_inspection" ? "Only yes or no flags are shared. False means no alert was identified, including when area checks were skipped." :
+        `Detected ${blockedCount} private items. Check the payload for any missed details before approving.`;
       const yes = document.getElementById("consent-yes");
       const no = document.getElementById("consent-no");
       const done = (ok) => {
@@ -245,6 +157,7 @@ export class ClearRentApp {
       const exposed = Array.isArray(catalog) ? catalog.map((c) => c.name) : [];
       ClearRentApp.setDot(peer.id, "live");
       ClearRentApp.log(`Bridge connected ← ${peer.name}`, "Catalog", `Exposed actions: [${exposed.join(", ")}]`, "bridge");
+      if (!exposed.includes(actionName)) throw new Error("Desk does not offer " + actionName);
       const result = await client.request("execute", {
         name: actionName,
         args,
@@ -283,7 +196,29 @@ export class ClearRentApp {
     return out;
   }
 
-  static async runFullCheck(opts = {}) {
+  static resetReview() {
+    const st = ClearRentApp.state;
+    Object.assign(st, { results: null, dossier: null, merkleCommitment: null, jurisdictionMeta: null, merkleSelected: new Set() });
+    document.getElementById("results-section").style.display = "none";
+    document.getElementById("merkle-summary-pill").textContent = "Run a new review";
+    document.getElementById("merkle-clause-list").textContent = "";
+    document.getElementById("dossier-box").textContent = "No current report.";
+    document.getElementById("sig-status").textContent = "";
+    document.getElementById("check-status").textContent = "";
+    for (const id of ["verify", "export", "tamper", "merkle-download", "merkle-copy", "merkle-tamper"]) {
+      document.getElementById("btn-" + id).disabled = true;
+    }
+  }
+
+  static async runFullCheck() {
+    if (ClearRentApp.running) return { ok: false, reason: "A review is already running." };
+    ClearRentApp.running = true;
+    ClearRentApp.resetReview();
+    const status = document.getElementById("check-status");
+    const controls = document.querySelectorAll("#pane-check input, #pane-check textarea, #pane-check select, .sample-btn, #demo, .chat-sample-btn");
+    controls.forEach(el => el.disabled = true);
+    const area = document.getElementById("include-area").checked ? ClearRentApp.state.area.trim() : "";
+    document.querySelector('[data-tab="check"]').click();
     const btn = document.getElementById("btn-run");
     const textSpan = btn?.querySelector("span:first-child");
     if (btn) btn.disabled = true;
@@ -291,53 +226,27 @@ export class ClearRentApp {
 
     try {
       const scrubbed = ClearRentApp.getScrubbed();
-      if (!ClearRentApp.state.area.trim()) {
-        alert("Enter a real city or neighborhood (Coarse Area) first — ClearRent does not use fake fallback locations.");
-        return { ok: false, reason: "Coarse area is required." };
+      if (document.getElementById("include-area").checked && !area) throw new Error("Enter a city or turn off neighborhood checks.");
+      if (scrubbed.redactedText.trim().length < 5) throw new Error("Paste a lease clause or try a sample.");
+      if (!assertNoPiiLeak(scrubbed.redactedText, [ClearRentApp.state.tenantName]).clean) {
+        throw new Error("Private details detected. Edit the lease and check the preview.");
       }
-      if (!scrubbed.redactedText.trim() || scrubbed.redactedText.trim().length < 5) {
-        alert("Paste your real lease text (or upload a .txt file) first — or click a clearly labeled Test CA/NY/UK fixture.");
-        return { ok: false, reason: "Lease text is required." };
-      }
-      const leakCheck = assertNoPiiLeak(scrubbed.redactedText, [ClearRentApp.state.tenantName]);
-      if (!leakCheck.clean) {
-        ClearRentApp.log("Egress Firewall BLOCKED", "PII Leak", `Refused outbound call: ${leakCheck.leaks.join(", ")}`, "blocked");
-        return { ok: false, reason: "Egress firewall detected unredacted PII: " + leakCheck.leaks.join(", ") };
-      }
-
-      const lawArgs = { jurisdiction: ClearRentApp.state.jurisdiction, redacted_text: scrubbed.redactedText, monthly_rent: ClearRentApp.state.monthlyRent };
-      if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.tenantlaw, "audit_lease_clauses", lawArgs, scrubbed.totalRedactions))) {
-        return { ok: false, reason: "Visitor declined StatuteBook request." };
-      }
-      const lawResult = await ClearRentApp.callPeerBridge(PEERS.tenantlaw, "audit_lease_clauses", lawArgs);
-      // Fetch exact jurisdiction metadata (caps & rules) from StatuteBook bridge for deterministic Action Kit math
-      ClearRentApp.state.jurisdictionMeta = await ClearRentApp.callPeerBridge(PEERS.tenantlaw, "get_rules", {
-        jurisdiction: ClearRentApp.state.jurisdiction,
-      });
-
-      const hazardArgs = { area: ClearRentApp.state.area };
-      if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.hazards, "check_hazards", hazardArgs, scrubbed.totalRedactions))) {
-        return { ok: false, reason: "Visitor declined GeoGuard request." };
-      }
-      const hazardResult = await ClearRentApp.callPeerBridge(PEERS.hazards, "check_hazards", hazardArgs);
-
-      const walkArgs = { area: ClearRentApp.state.area };
-      if (hazardResult.location && typeof hazardResult.location.lat === "number") {
-        walkArgs.lat = hazardResult.location.lat;
-        walkArgs.lon = hazardResult.location.lon;
-      }
-      if (!opts.skipModal && !(await ClearRentApp.askConsent(PEERS.livability, "check_livability", walkArgs, scrubbed.totalRedactions))) {
-        return { ok: false, reason: "Visitor declined WalkScope request." };
-      }
-      const walkResult = await ClearRentApp.callPeerBridge(PEERS.livability, "check_livability", walkArgs);
-
-      ClearRentApp.state.results = { lawResult, hazardResult, walkResult, scrubbed };
-
+      const { lawResult, hazardResult, walkResult, inspection, visit, meta, receipt } = await review(
+        { ...ClearRentApp.state, area, scrubbed, collaborate: document.getElementById("collaborate").checked }, PEERS,
+        (peer, action, args) => ClearRentApp.askConsent(peer, action, args, scrubbed.totalRedactions),
+        (peer, action, args) => {
+          status.textContent = "Checking with " + peer.name + "…";
+          return ClearRentApp.callPeerBridge(peer, action, args);
+        }
+      );
+      ClearRentApp.state.jurisdictionMeta = meta;
+      ClearRentApp.state.results = { lawResult, hazardResult, walkResult, inspection, visit, scrubbed, receipt };
       const body = {
         schema: "clearrent-dossier/v1",
         issuedAt: new Date().toISOString(),
         jurisdiction: ClearRentApp.state.jurisdiction,
-        coarseArea: ClearRentApp.state.area,
+        coarseArea: hazardResult.skipped && walkResult.skipped ? null : area,
+        receipt, inspection, visit,
         privateFieldsRedacted: scrubbed.totalRedactions,
         redactionBreakdown: scrubbed.counts,
         statuteAudit: { verdict: lawResult.verdict, failCount: lawResult.failCount, warnCount: lawResult.warnCount, rulesSha256: lawResult.rulesSha256 },
@@ -366,11 +275,22 @@ export class ClearRentApp {
       ClearRentApp.renderMerkleBuilder();
       ClearRentApp.renderActionKit();
       ClearRentApp.renderChatContext();
-      return { ok: true, results: body, integrity: ClearRentApp.state.dossier.integrity };
+      status.textContent = "";
+      document.querySelector('[data-res-tab="issues"]').click();
+      const section = document.getElementById("results-section");
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+      return { ok: true, findings: lawResult.findings.map(({ title, severity, citation, sourceUrl }) => ({ title, severity, citation, sourceUrl })), results: body, integrity: ClearRentApp.state.dossier.integrity };
     } catch (err) {
+      ClearRentApp.resetReview();
+      status.textContent = err.message;
+      status.scrollIntoView({ block: "center" });
       ClearRentApp.log("Check Failed", "Error", err.message, "blocked");
       return { ok: false, reason: err.message };
     } finally {
+      ClearRentApp.running = false;
+      controls.forEach(el => el.disabled = false);
+      document.getElementById("in-auto-consent").checked = false;
       if (btn) btn.disabled = false;
       if (textSpan) textSpan.textContent = "Check My Lease";
     }
@@ -443,26 +363,43 @@ export class ClearRentApp {
     if (!r) return;
     document.getElementById("results-section").style.display = "block";
 
+    document.getElementById("receipt-summary").textContent =
+      r.scrubbed.totalRedactions + " redactions · " + r.receipt.length + " bridge requests · See what was shared";
+    document.getElementById("receipt").innerHTML = r.receipt.map(item =>
+      `<div><strong>${esc(item.desk)} · ${esc(item.status)}</strong><p>${esc(item.action)} (${esc(item.fields.join(", "))})</p></div>`
+    ).join("");
+    const plan = document.getElementById("handoff");
+    plan.hidden = !r.receipt.some(item => item.action === "plan_inspection");
+    const issues = r.lawResult.findings.filter(f => ["warn", "fail"].includes(f.severity));
+    const stages = [
+      ["1 · StatuteBook", issues.length ? issues.map(f => f.title) : ["No flagged clauses in the checks performed."]],
+      ["2 · GeoGuard", r.inspection.tasks || [r.inspection.reason]],
+      ["3 · WalkScope", r.visit.steps || [r.visit.reason]]
+    ];
+    document.getElementById("plan-steps").innerHTML = stages.map(([title, lines]) =>
+      '<div><strong class="text-surface-tint">' + esc(title) + '</strong><ul class="mt-2 space-y-2">' +
+      lines.map(line => '<li>' + esc(line) + '</li>').join("") + '</ul></div>').join("");
+    document.getElementById("model-evidence").hidden = !r.visit.steps;
     const law = r.lawResult;
     const haz = r.hazardResult;
     const walk = r.walkResult;
 
     const lawEl = document.getElementById("v-law");
-    lawEl.textContent = law.failCount > 0 ? `${law.failCount} Red Flag${law.failCount > 1 ? "s" : ""}` : law.warnCount > 0 ? `${law.warnCount} Caution${law.warnCount > 1 ? "s" : ""}` : "Clear";
+    lawEl.textContent = law.failCount > 0 ? `${law.failCount} Red Flag${law.failCount > 1 ? "s" : ""}` : law.warnCount > 0 ? `${law.warnCount} Caution${law.warnCount > 1 ? "s" : ""}` : "No flags";
     lawEl.className = "font-serif text-[32px] leading-tight " + (law.failCount > 0 ? "text-error" : law.warnCount > 0 ? "text-secondary" : "text-primary");
     document.getElementById("v-law-sub").textContent = `${law.jurisdictionLabel} · ${law.findings.length} checks`;
     document.getElementById("v-law-meta").textContent = `${law.failCount} FAIL · ${law.warnCount} WARN`;
 
     const aqiVal = haz.air?.usAqi;
-    document.getElementById("v-haz").textContent = haz.air?.available ? `AQI ${aqiVal} · ${haz.air.band}` : "Unavailable";
-    document.getElementById("v-haz-sub").textContent = `${haz.seismic?.countPastYearM25Plus ?? "—"} quakes/yr · Peak ${haz.weather?.peakHighC ?? "—"}°C`;
+    document.getElementById("v-haz").textContent = haz.air?.available ? `AQI ${aqiVal} · ${haz.air.band}` : haz.skipped ? "Skipped" : "Unavailable";
+    document.getElementById("v-haz-sub").textContent = haz.skipped ? "No area shared with GeoGuard" : `${haz.seismic?.countPastYearM25Plus ?? "—"} quakes/yr · Peak ${haz.weather?.peakHighC ?? "—"}°C`;
     document.getElementById("v-aqi-ratio").textContent = aqiVal != null ? `${aqiVal} / 500` : "—";
     document.getElementById("v-aqi-bar").style.width = aqiVal != null ? `${Math.min(100, Math.max(4, Math.round((aqiVal / 300) * 100)))}%` : "0%";
 
-    document.getElementById("v-walk").textContent = walk.available ? `${walk.walkScore} / 100` : "Busy";
+    document.getElementById("v-walk").textContent = walk.available ? `${walk.walkScore} / 100` : walk.skipped ? "Skipped" : "Unavailable";
     document.getElementById("v-walk-sub").textContent = walk.available
       ? `${walk.band} · ${walk.counts.transit} transit, ${walk.counts.grocery} grocers`
-      : "Overpass rate-limited — retry later";
+      : walk.reason || "Try again later";
 
     document.getElementById("findings-count-chip").textContent = `(${law.findings.length})`;
 
@@ -516,9 +453,10 @@ export class ClearRentApp {
         <td class="px-5 py-3.5 font-semibold text-primary"><span class="material-symbols-outlined text-[18px] mr-2 text-surface-tint">directions_walk</span>800m Walkability</td>
         <td class="px-5 py-3.5 font-mono text-[12px]">${walk.available ? `${walk.walkScore} / 100 · ${walk.counts.transit} transit, ${walk.counts.grocery} grocers` : esc(walk.reason || "Rate-limited")}</td>
         <td class="px-5 py-3.5 text-on-surface-variant">OpenStreetMap</td>
-        <td class="px-5 py-3.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-2 py-0.5 rounded ${walk.available ? "bg-primary-fixed text-on-primary-fixed" : "bg-secondary-container text-on-secondary-fixed"}">${walk.available ? esc(walk.band) : "Busy"}</span></td>
+        <td class="px-5 py-3.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-2 py-0.5 rounded ${walk.available ? "bg-primary-fixed text-on-primary-fixed" : "bg-secondary-container text-on-secondary-fixed"}">${walk.available ? esc(walk.band) : walk.skipped ? "Skipped" : "Unavailable"}</span></td>
       </tr>`;
 
+    if (haz.skipped && walk.skipped) document.getElementById("env-table").innerHTML = '<tr><td colspan="4" class="p-4">Neighborhood checks skipped.</td></tr>';
     ClearRentApp.renderDossier();
     document.getElementById("btn-verify").disabled = false;
     document.getElementById("btn-tamper").disabled = false;
@@ -681,7 +619,7 @@ export class ClearRentApp {
       lawResult: r.lawResult,
       overcharges,
       redlines,
-      coarseArea: ClearRentApp.state.area,
+      coarseArea: ClearRentApp.state.dossier?.body.coarseArea,
       merkleRoot,
     });
     const checklist = buildMoveInChecklist({
@@ -705,11 +643,11 @@ export class ClearRentApp {
     if (vSavingsSub) {
       vSavingsSub.textContent = overcharges.total > 0
         ? `${overcharges.items.length} overcharge${overcharges.items.length === 1 ? "" : "s"} flagged`
-        : "Within numeric caps";
+        : "No difference detected";
     }
     if (overcharges.total > 0) {
       obBadge.classList.remove("hidden");
-      obBadge.textContent = `Est. savings: ${formatMoney(overcharges.total, overcharges.currency)}`;
+      obBadge.textContent = `Amount to question: ${formatMoney(overcharges.total, overcharges.currency)}`;
       obList.classList.remove("hidden");
       obList.innerHTML = overcharges.items.map((item) => `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-container-low border border-outline-variant rounded-lg px-3.5 py-2.5 text-xs">
@@ -717,7 +655,7 @@ export class ClearRentApp {
             <strong class="text-primary">${esc(item.label)}</strong>
             <span class="text-on-surface-variant ml-1.5 font-mono">(${item.asked != null ? formatMoney(item.asked, overcharges.currency) : "—"} vs cap ${formatMoney(item.legalMax, overcharges.currency)} · ${esc(item.citation)})</span>
           </div>
-          <span class="font-mono font-semibold text-surface-tint">Save ${formatMoney(item.savings, overcharges.currency)}</span>
+          <span class="font-mono font-semibold text-surface-tint">Difference ${formatMoney(item.savings, overcharges.currency)}</span>
         </div>`).join("");
     } else {
       obBadge.classList.add("hidden");
@@ -789,7 +727,10 @@ export class ClearRentApp {
   }
 
   static loadSample(jur, activeBtnId) {
+    if (ClearRentApp.running) return;
+    ClearRentApp.resetReview();
     const s = SAMPLE_LEASES[jur] || SAMPLE_LEASES["US-CA"];
+    document.getElementById("in-auto-consent").checked = false;
     ClearRentApp.state.jurisdiction = jur;
     ClearRentApp.state.area = s.area;
     ClearRentApp.state.monthlyRent = s.rent;
@@ -815,9 +756,7 @@ export class ClearRentApp {
 
   static async ensureRulesLoaded() {
     if (ClearRentApp.state.rulesData) return ClearRentApp.state.rulesData;
-    const urls = IS_LOCAL
-      ? ["http://127.0.0.1:8203/rules.json", "../clearrent-tenantlaw/rules.json"]
-      : ["https://codebloodme.github.io/clearrent/clearrent-tenantlaw/rules.json", "../clearrent-tenantlaw/rules.json"];
+    const urls = ["./rules.json", "../clearrent-tenantlaw/rules.json"];
     for (const url of urls) {
       try {
         const res = await fetch(url);
@@ -879,11 +818,11 @@ export class ClearRentApp {
         <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Area</dt><dd class="font-medium text-on-surface text-right">${esc(st.area || "—")}</dd></div>
         <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">PII stripped</dt><dd class="font-mono text-surface-tint font-semibold">${scrubbed.totalRedactions} hidden</dd></div>
         ${r?.lawResult ? `<div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Audit result</dt><dd class="font-mono font-semibold ${r.lawResult.failCount > 0 ? "text-error" : "text-primary"}">${r.lawResult.failCount} fail · ${r.lawResult.warnCount} warn</dd></div>` : ""}
-        ${overcharges && overcharges.total > 0 ? `<div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Est. savings</dt><dd class="font-mono font-semibold text-surface-tint">${formatMoney(overcharges.total, overcharges.currency)}</dd></div>` : ""}
+        ${overcharges && overcharges.total > 0 ? `<div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Amount to question</dt><dd class="font-mono font-semibold text-surface-tint">${formatMoney(overcharges.total, overcharges.currency)}</dd></div>` : ""}
       </dl>
       ${!r ? `<button id="btn-chat-run-check" class="mt-2 w-full bg-primary-container text-on-primary text-xs font-semibold py-2 rounded-md hover:bg-primary transition" type="button">Run Check My Lease Now</button>` : ""}`;
     document.getElementById("btn-chat-run-check")?.addEventListener("click", async () => {
-      await ClearRentApp.runFullCheck({ skipModal: true });
+      await ClearRentApp.runFullCheck();
     });
   }
 
@@ -934,7 +873,7 @@ export class ClearRentApp {
       rulesData,
       jurisdiction: st.jurisdiction,
       jurisdictionMeta: st.jurisdictionMeta || rulesData?.jurisdictions?.[st.jurisdiction] || null,
-      area: st.area,
+      area: st.dossier?.body.coarseArea,
       results: st.results,
       redactionCounts: scrubbed.counts,
       merkleRoot: st.merkleCommitment?.header?.rootHex || null,
@@ -959,18 +898,21 @@ export class ClearRentApp {
       const scrubbed = ClearRentApp.getScrubbed();
       return {
         jurisdiction: ClearRentApp.state.jurisdiction,
-        coarseArea: ClearRentApp.state.area,
+        coarseArea: ClearRentApp.state.dossier?.body.coarseArea || null,
         monthlyRent: ClearRentApp.state.monthlyRent,
-        redactedText: scrubbed.redactedText,
+        hasLease: Boolean(scrubbed.redactedText.trim()),
         redactionCounts: scrubbed.counts,
         peerStatus: { ...ClearRentApp.state.peerStatus },
+        walkthrough: ClearRentApp.state.results?.visit?.steps || [],
+        inspection: ClearRentApp.state.results?.inspection?.tasks || [],
+        flaggedChecks: ClearRentApp.state.results?.lawResult.findings.filter(f => f.severity === "fail").map(f => ({ id: f.id, citation: f.citation })) || [],
         hasSignedDossier: Boolean(ClearRentApp.state.dossier),
         dossierSha256: ClearRentApp.state.dossier?.integrity.sha256 || null,
         peers: Object.values(PEERS).map((p) => ({ name: p.name, origin: p.origin, networkUrl: p.networkUrl })),
       };
     },
     scrubSample(text) { return scrubPii(text, [ClearRentApp.state.tenantName]); },
-    async runPeerCheck() { return ClearRentApp.runFullCheck({ skipModal: true }); },
+    async runPeerCheck() { return ClearRentApp.runFullCheck(); },
     async verifyDossier() { return ClearRentApp.verifyCurrent(); },
   };
 
@@ -1008,7 +950,23 @@ export class ClearRentApp {
       });
     });
 
+    document.getElementById("include-area").onchange = () => { document.getElementById("in-auto-consent").checked = false; };
+    document.getElementById("collaborate").onchange = document.getElementById("include-area").onchange;
+    document.getElementById("demo").onclick = () => {
+      if (ClearRentApp.state.rawLease.trim() && !confirm("Replace your current text with the fictional California example?")) return;
+      ClearRentApp.loadSample("US-CA", "btn-sample-ca");
+      document.getElementById("include-area").checked = false;
+      document.getElementById("collaborate").checked = true;
+      document.getElementById("in-auto-consent").checked = false;
+      ClearRentApp.runFullCheck();
+    };
+    document.getElementById("go-fix").onclick = () => {
+      document.querySelector('[data-res-tab="fix"]').click();
+      document.getElementById("res-pane-fix").scrollIntoView({ block: "start" });
+    };
     const sync = () => {
+      ClearRentApp.resetReview();
+      document.getElementById("in-auto-consent").checked = false;
       ClearRentApp.state.jurisdiction = document.getElementById("in-jur").value;
       ClearRentApp.state.area = document.getElementById("in-area").value;
       ClearRentApp.state.monthlyRent = Number(document.getElementById("in-rent").value || 0);
@@ -1026,6 +984,8 @@ export class ClearRentApp {
       ClearRentApp.renderChatContext();
     });
     document.getElementById("in-city-select")?.addEventListener("change", (e) => {
+      document.getElementById("in-auto-consent").checked = false;
+      ClearRentApp.resetReview();
       const customInput = document.getElementById("in-area");
       if (e.target.value === "__other__") {
         if (customInput) {
@@ -1130,6 +1090,9 @@ export class ClearRentApp {
             text = await f.text();
             ClearRentApp.log("Local file loaded", "Local Only", `${f.name} (${f.size} bytes) — never uploaded`, "ok");
           }
+          if (ClearRentApp.running) throw new Error("Wait for the current review to finish, then reload the file.");
+          ClearRentApp.resetReview();
+          document.getElementById("in-auto-consent").checked = false;
           ClearRentApp.state.rawLease = text;
           document.getElementById("in-lease").value = ClearRentApp.state.rawLease;
           ClearRentApp.renderRedactionPreview();
@@ -1179,7 +1142,6 @@ export class ClearRentApp {
 
     ClearRentApp.renderRedactionPreview();
     ClearRentApp.renderChatContext();
-    ClearRentApp.ensureRulesLoaded();
   }
 }
 

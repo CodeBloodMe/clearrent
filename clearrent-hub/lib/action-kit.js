@@ -127,7 +127,7 @@ export function buildRedlines(lawResult, jurisdictionMeta) {
     redlines.push({
       id: f.id,
       severity: f.severity,
-      title: f.title,
+      title: f.id === "deposit-cap" ? "Could you confirm which deposit limit applies?" : f.title,
       action,
       suggested,
       citation: f.citation,
@@ -155,11 +155,11 @@ export function draftNegotiationEmail({ mode = "landlord", lawResult, overcharge
       ``,
     ];
     if (overcharges && overcharges.total > 0) {
-      lines.push(`Estimated upfront amount over statutory caps: ${formatMoney(overcharges.total, cur)}.`, ``);
+      lines.push(`Estimated difference to review before applying any exceptions — ${formatMoney(overcharges.total, cur)}.`, ``);
     }
     if (merkleRoot) {
       lines.push(
-        `To protect my privacy, I have attached a selective-disclosure Merkle proof (SD-Lease/v1, root ${merkleRoot.slice(0, 16)}…). It lets you cryptographically verify the exact flagged clauses without my SSN, phone, email, or bank account.`,
+        `I can share selected clauses with a verification file (SD-Lease/v1, root ${merkleRoot.slice(0, 16)}…).`,
         ``
       );
     }
@@ -172,14 +172,14 @@ export function draftNegotiationEmail({ mode = "landlord", lawResult, overcharge
   const lines = [
     `Hello,`,
     ``,
-    `Thank you for sending over the draft lease! I'm very excited about the apartment and ready to move forward once we clarify a few quick wording items so the agreement matches ${jur} guidelines:`,
+    `Thank you for sending the lease. Could you help me check the following points before I sign?`,
     ``,
     ...(redlines || []).map((r, i) => `${i + 1}. ${r.title}\n   Suggested update: "${r.suggested}"\n   Reference: ${r.citation} (${r.sourceUrl})`),
     ``,
   ];
   if (overcharges && overcharges.total > 0) {
     lines.push(
-      `Based on the limits above, adjusting the upfront charges would reduce the move-in amount by approximately ${formatMoney(overcharges.total, cur)}.`,
+      `If these limits apply, adjusting the upfront charges would reduce the move-in amount by approximately ${formatMoney(overcharges.total, cur)}.`,
       ``
     );
   }

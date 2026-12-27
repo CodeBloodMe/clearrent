@@ -1,7 +1,9 @@
+import { inspectionAction } from "../inspection.js";
 import { GeoGuardApp } from "../script.js";
 
 export class BridgeActions {
   static registerActions(actions) {
+    actions.register(inspectionAction);
     actions.register({
       name: "list_data_sources",
       description: "List the live public environmental and seismic APIs queried by GeoGuard Hazard Desk.",

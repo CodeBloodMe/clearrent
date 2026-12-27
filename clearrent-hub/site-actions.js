@@ -4,7 +4,7 @@ export class SiteActions {
   static registerActions(actions) {
     actions.register({
       name: "get_workspace_state",
-      description: "Read the current jurisdiction, coarse area, monthly rent, REDACTED lease copy (zero PII), peer status, and signed dossier status.",
+      description: "Read the current jurisdiction, reviewed area, monthly rent, lease presence and redaction counts, peer status, and signed dossier status.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => ClearRentApp.page.getState(),
@@ -23,7 +23,7 @@ export class SiteActions {
     });
     actions.register({
       name: "run_peer_check",
-      description: "Run all three real cross-origin action-bridge checks (StatuteBook, GeoGuard, WalkScope) on the scrubbed copy and sign the dossier with ECDSA P-256.",
+      description: "Request approval for a StatuteBook review and any selected area checks and sign the dossier with ECDSA P-256.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => ClearRentApp.page.runPeerCheck(),

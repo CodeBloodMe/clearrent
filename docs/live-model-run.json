@@ -1,0 +1,43 @@
+{
+  "timestamp": "2026-12-27T07:54:17.356Z",
+  "hub": "https://clearrent-hub-oaw.satinfable128.chatgpt.site",
+  "model": "Meta-Llama-3-8B-Instruct-Q4_K_M.gguf",
+  "prompt": "Review the fictional San Francisco, California lease. What should I ask about the deposit and do on my walkthrough?",
+  "choice": {
+    "jurisdiction": "US-CA"
+  },
+  "review": {
+    "fictional": true,
+    "jurisdiction": "US-CA",
+    "flags": [
+      "deposit-cap",
+      "deposit-return",
+      "rights-waiver",
+      "entry-without-notice"
+    ],
+    "inspection": {
+      "ok": true,
+      "tasks": [
+        "Document existing damage and request the repair process in writing.",
+        "Ask how inspection notices are delivered and who holds keys.",
+        "Request a signed move-in condition report before transferring the deposit."
+      ],
+      "priority": "condition"
+    },
+    "visit": {
+      "ok": true,
+      "priority": "condition",
+      "steps": [
+        "Schedule a daylight walkthrough with the landlord and bring a condition checklist.",
+        "Time your route to the nearest transit stop in person. Transit data was not available.",
+        "Check the nearest grocery option on your route."
+      ]
+    },
+    "sources": [
+      "https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site/demo/US-CA",
+      "https://clearrent-hazards-oaw.satinfable128.chatgpt.site/actions/plan_inspection",
+      "https://clearrent-livability-oaw.satinfable128.chatgpt.site/actions/plan_visit"
+    ]
+  },
+  "summary": "As a renter, you should ask your landlord about the deposit limit and any exceptions to ensure you understand the terms of your lease. Additionally, you may want to schedule a daylight walkthrough with the landlord and bring a condition checklist to document the property's condition before moving in."
+}

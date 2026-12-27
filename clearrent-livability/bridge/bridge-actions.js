@@ -1,7 +1,9 @@
+import { visitAction } from "../visit.js";
 import { WalkScopeApp } from "../script.js";
 
 export class BridgeActions {
   static registerActions(actions) {
+    actions.register(visitAction);
     actions.register({
       name: "list_categories",
       description: "List the amenity categories and weights used to score 800m walkability from OpenStreetMap.",
