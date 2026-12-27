@@ -87,30 +87,25 @@
       #results-section, .res-pane { display: block !important; }
     }
   </style>
+  <link rel="stylesheet" href="./workspace.css" />
 </head>
 <body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
 
   <!-- Minimal Top Bar -->
   <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-40">
     <div class="max-w-[1440px] w-full mx-auto px-6 lg:px-12 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5 shrink-0">
-        <div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
-          <span class="material-symbols-outlined text-[18px]">shield_lock</span>
-        </div>
-        <span class="font-serif text-[23px] leading-none text-primary font-medium">ClearRent</span>
-      </div>
-
-      <nav class="flex items-center gap-6" role="tablist">
-        <button class="nav-item active text-sm font-semibold text-primary border-b-2 border-primary py-5 -mb-[1px] transition" type="button" data-tab="check">Check Lease</button>
-        <button class="nav-item text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-primary py-5 -mb-[1px] transition flex items-center gap-1.5" type="button" data-tab="proof">
+      <div class="brand"><span><svg aria-hidden="true" class="cr-icon" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 2l9 8v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8 13l3 3 5-6"/></svg></span>ClearRent</div>
+      <nav class="flex items-center gap-6" aria-label="Workspace">
+        <button class="nav-item active text-sm font-semibold text-primary border-b-2 border-primary py-5 -mb-[1px] transition" type="button" data-tab="check" aria-pressed="true"><svg aria-hidden="true" class="cr-icon" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5"/></svg>Check Lease</button>
+        <button class="nav-item text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-primary py-5 -mb-[1px] transition flex items-center gap-1.5" type="button" data-tab="proof" aria-pressed="false"><svg aria-hidden="true" class="cr-icon" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5v6Q4 18 12 22q8-4 8.5-11V5zM8 12l3 3 5-6"/></svg>
           Proof
           <span id="trace-count" class="font-mono text-[11px] text-on-surface-variant">0</span>
         </button>
-        <button class="nav-item text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-primary py-5 -mb-[1px] transition" type="button" aria-controls="pane-copilot" data-tab="copilot">AI Chat</button>
+        <button class="nav-item text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-primary py-5 -mb-[1px] transition" type="button" aria-controls="pane-copilot" data-tab="copilot" aria-pressed="false"><svg aria-hidden="true" class="cr-icon" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-9 8 11 8 0 0 1-4-.7L3 21l1.4-5.5A9 8 0 1 1 21 11ZM8 10h8M8 14h4"/></svg>AI Chat</button>
       </nav>
 
       <button id="btn-ping" class="hidden sm:inline-flex items-center gap-2 text-xs text-on-surface-variant hover:text-primary transition shrink-0" type="button" title="Ping all 3 live peer desks">
-        <span class="flex items-center gap-1">
+        <svg aria-hidden="true" class="cr-icon" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a3 3 0 1 1 6 0 3 3 0 1 1-6 0ZM2 18a3 3 0 1 1 6 0 3 3 0 1 1-6 0ZM16 18a3 3 0 1 1 6 0 3 3 0 1 1-6 0ZM12 8v4M5 15v-3h14v3"/></svg><span class="flex items-center gap-1">
           <span class="dot" id="dot-tenantlaw"></span>
           <span class="dot" id="dot-hazards"></span>
           <span class="dot" id="dot-livability"></span>
@@ -127,27 +122,93 @@
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <div id="pane-check" class="pane active space-y-12">
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-
-        <!-- Left (7 cols): Heading + Simple Lease Form -->
-        <section class="lg:col-span-7 space-y-6">
-          <div class="space-y-1.5">
-            <h1 class="font-serif text-[36px] sm:text-[42px] leading-[1.08] text-primary font-medium tracking-tight">
-              Check your lease before you sign.
-            </h1>
-            <p class="text-[15px] text-on-surface-variant">
-              Spot questionable charges, read the source and draft a reply. Review the redactions before sharing.
-            </p>
+      <div class="lease-hero">
+          <div class="hero-copy">
+            <h1>Check your lease <em>before you sign.</em></h1>
+            <p>Spot unusual fees, check the fine print and draft a reply.</p>
+            <button id="demo" type="button"><svg aria-hidden="true" class="cr-icon" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l12-8Z"/></svg>Try the sample</button>
           </div>
+          <svg class="neighborhood" aria-hidden="true" viewBox="0 0 700 270" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="haze"><stop stop-color="#c9dfd5" stop-opacity="0"/><stop offset=".55" stop-color="#c9dfd5"/></linearGradient>
+    <pattern id="boards" width="4" height="6" patternUnits="userSpaceOnUse"><path d="M0 5.5H4" stroke="#67492f" opacity=".13"/></pattern>
+    <pattern id="rails" width="5" height="12" patternUnits="userSpaceOnUse"><path d="M2 0v12" stroke="#264f46" stroke-width="1.5"/></pattern>
+    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/></filter>
+    <g id="pane">
+      <path d="M-3-4H22V37H-3Z" fill="#fff7dd"/>
+      <path d="M0 0H19V34H0Z" fill="#244c47"/>
+      <path d="M2 2h15v15H2Z" fill="#507773"/>
+      <path d="M0 17H19M9.5 0V34M0 6H19" fill="none" stroke="#fff1d7" stroke-width="1.6"/>
+      <path d="M-5-6H24V-2H-5ZM-5 36H24V40H-5Z" fill="#fffae9"/>
+      <path d="M-4 40H23l-3 3H-4Z" fill="#193d37" opacity=".34"/>
+    </g>
+    <g id="bay">
+      <path d="M0 5L16 0H51L67 5V55L51 60H16L0 55Z" fill="#fff1cb"/>
+      <path d="M51 0L67 5V55L51 60Z" fill="#b79e79"/>
+      <use href="#pane" transform="translate(24 10) scale(1 1.15)"/>
+      <use href="#pane" transform="matrix(.48 -.14 0 1 4 14)"/>
+      <use href="#pane" transform="matrix(.48 .14 0 1 55 11)"/>
+      <path d="M-3 2L15 -4H52L70 2V6L52 1H15L-3 6ZM-3 51L16 56H51L70 51V56L51 62H16L-3 56Z" fill="#254c42"/>
+      <path d="M16 56H51V61H16Z" fill="#47806c"/>
+    </g>
+    <g id="home">
+      <path d="M78 2H96V49H78Z" fill="#995537"/><path d="M75 1H99V7H75Z" fill="#553f30"/>
+      <path d="M0 47L54 0L110 47V220H0Z" fill="currentColor"/>
+      <path d="M0 47L54 0L110 47V220H0Z" fill="url(#boards)"/>
+      <path d="M110 47L54 0L84 6L143 52V220H110Z" fill="#23493f"/>
+      <path d="M110 47L143 52V220H110Z" fill="currentColor" opacity=".55"/>
+      <path d="M0 58H110V66H0Z" fill="#775635" opacity=".35"/>
+      <path d="M-6 48L54 -5L115 48" fill="none" stroke="#22473d" stroke-width="8"/>
+      <path d="M0 50L54 4L110 50M0 53H110M4 53V220M105 53V220" fill="none" stroke="#fff2d7" stroke-width="5"/>
+      <circle cx="54" cy="33" r="10" fill="#285149" stroke="#fff5da" stroke-width="4"/>
+      <path d="M54 24V42M45 33H63" stroke="#fff1d7" stroke-width="2"/>
+      <use href="#bay" x="4" y="67"/><use href="#pane" x="79" y="76"/>
+      <use href="#bay" x="4" y="132"/>
+      <path d="M75 190V147a13 13 0 0 1 26 0V190Z" fill="#153f37" stroke="#fff1cf" stroke-width="4"/>
+      <path d="M77 149H99M88 136V148M80 139L87 149L97 139M80 155h16v28H80Z" fill="none" stroke="#e5bc7a" stroke-width="1.4"/>
+      <circle cx="94" cy="170" r="1.7" fill="#ffe1a0"/>
+      <path d="M70 190H106L115 222H56Z" fill="#ede1c6"/>
+      <path d="M70 191H106M67 198H108M64 205H110M61 212H112M58 219H114" stroke="#45655a" stroke-width="3"/>
+      <path d="M0 192H55V220H0Z" fill="#45685d"/>
+      <path d="M2 178H71V192H2Z" fill="url(#rails)" stroke="#24483b" stroke-width="2"/>
+    </g>
+    <g id="cypress">
+      <path d="M0 0V-49" stroke="#493b2d" stroke-width="4"/>
+      <path d="M-1-17C-28-14 -12-123 0-146C7-142 29-10 -1-17" fill="currentColor"/>
+      <path d="M0-146Q-21-42 -1-17Q25-13 0-146" fill="#092f31" opacity=".26"/>
+    </g>
+    <g id="tree">
+      <path d="M-34-65Q-63-105-34-120Q-24-161 6-149Q37-152 35-122Q65-96 39-68Q26-41-2-55Q-29-45-34-65" fill="currentColor"/>
+      <path d="M-37-61Q0-54 12-94Q37-106 31-135Q60-114 44-97Q61-57 15-53Q-2-40-37-61" fill="#124234" opacity=".24"/>
+      <path d="M0 0L2-116M1-72L-24-100M2-94L17-117M1-49L29-90" stroke="#335443" stroke-width="3" fill="none"/>
+    </g>
+  </defs>
+  <circle cx="481" cy="99" r="73" fill="#ffc877"/>
+  <path d="M0 206Q103 186 195 141T341 133Q390 134 516 92T700 60V270H0" fill="url(#haze)"/>
+  <path d="M122 223Q270 143 353 178T548 154L700 97V270H122" fill="#a1c1ac"/>
+  <path d="M161 135h116q-13-8-29-7q-13-26-38-5q-26-5-49 12M540 63h108q-7-10-26-10q-20-33-47 1q-16-2-35 9" fill="#fffdf5"/>
+  <path d="M267 57q9-1 14 6q2-7 13-10M236 80q6 0 11 5q2-6 9-7M307 81q5-1 10 4q4-6 9-6" fill="none" stroke="#3c655c" stroke-width="2" stroke-linecap="round"/>
+  <use href="#cypress" x="241" y="256" color="#477f6e"/><use href="#cypress" transform="translate(209 260) scale(.78)" color="#6d9c76"/>
+  <use href="#home" transform="translate(260 107) scale(.79)" color="#df9971"/>
+  <use href="#home" transform="translate(351 65) scale(.96)" color="#7bb6a9"/>
+  <use href="#home" transform="translate(462 37) scale(1.09)" color="#e9ac5d"/>
+  <use href="#home" transform="translate(588 84) scale(.91)" color="#cf7758"/>
+  <use href="#tree" transform="translate(177 275) scale(.79)" color="#91ae70"/>
+  <use href="#tree" transform="translate(630 284) scale(1.14)" color="#6e975e"/>
+  <use href="#cypress" transform="translate(678 273) scale(1.34)" color="#275a47"/>
+  <path d="M70 270Q99 254 130 256Q155 224 195 245Q209 213 244 221Q263 185 287 221Q324 218 329 255Q350 232 384 249Q411 225 435 253L458 270M531 270Q540 232 580 242Q593 206 636 225Q677 197 700 218V270" fill="#32664e"/>
+  <path d="M122 270Q173 242 209 263Q256 226 282 260Q322 246 341 270M552 270Q588 234 627 254Q650 221 700 247V270" fill="#194738"/>
+  <path d="M0 270Q100 238 140 254Q190 227 232 270" fill="#91b582"/>
+  <rect x="124" width="576" height="270" opacity=".085" filter="url(#paper)" style="mix-blend-mode:multiply"/>
+</svg>
+      </div>
 
-          <div class="rounded-xl bg-primary-container text-white px-5 py-4 flex flex-wrap justify-between gap-3 items-center">
-            <div><p class="text-xs text-primary-fixed-dim font-semibold">California example · No key needed</p>
-            <p class="font-serif text-2xl mt-1">Would you pay a $6,400 deposit?</p></div>
-            <button id="demo" type="button" class="bg-primary-fixed text-primary rounded-lg font-semibold text-sm px-4 py-2 hover:bg-white">Try the sample</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="workspace">
+        <section class="lease-editor">
+          <h2><svg aria-hidden="true" class="cr-icon" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5"/></svg>Your lease</h2>
+          <div class="fields">
             <div>
-              <label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="in-jur">State / Country</label>
+              <label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="in-jur">State or country</label>
               <select id="in-jur" class="w-full bg-white border border-outline-variant rounded-lg px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
                 <option value="US-CA">California, USA</option>
                 <option value="US-NY">New York, USA</option>
@@ -169,7 +230,7 @@
               <input id="in-area" type="text" placeholder="Type city or neighborhood…" class="hidden mt-2 w-full bg-white border border-outline-variant rounded-lg px-3.5 py-2 text-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="in-rent">Monthly Rent</label>
+              <label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="in-rent">Monthly rent</label>
               <input id="in-rent" type="number" min="100" max="50000" step="50" placeholder="3200" class="w-full bg-white border border-outline-variant rounded-lg px-3.5 py-2.5 text-sm text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary" />
             </div>
           </div>
@@ -177,25 +238,26 @@
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-xs font-medium text-on-surface-variant" for="in-lease">Lease text</label>
-              <label for="in-file" class="cursor-pointer text-xs font-medium text-primary hover:underline flex items-center gap-1">
-                <span class="material-symbols-outlined text-[15px]">upload_file</span>Upload .pdf / .txt
+              <label for="in-file" class="cursor-pointer text-xs font-medium text-primary hover:underline flex items-center gap-1" tabindex="0" role="button">
+                <svg aria-hidden="true" class="cr-icon" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Upload file
               </label>
               <input id="in-file" type="file" accept=".pdf,.txt,.md,.text,application/pdf" class="hidden" />
             </div>
-            <textarea id="in-lease" rows="9" placeholder="Paste any lease clause here (deposit, return window, fees, entry rules, waivers)…" class="w-full bg-white border border-outline-variant rounded-xl p-4 text-[14px] text-on-surface leading-relaxed focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+            <textarea id="in-lease" rows="6" placeholder="Paste your lease or a few clauses here…" class="w-full bg-white border border-outline-variant rounded-xl p-4 text-[14px] text-on-surface leading-relaxed focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
             <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
               <div class="flex items-center gap-2">
-                <span>Try an example:</span>
-                <button id="btn-sample-ca" class="sample-btn underline hover:text-primary font-medium" type="button">CA</button>
+                <span>Examples</span>
+                <button id="btn-sample-ca" class="sample-btn underline hover:text-primary font-medium" type="button">California</button>
                 <span>·</span>
-                <button id="btn-sample-ny" class="sample-btn underline hover:text-primary font-medium" type="button">NY</button>
+                <button id="btn-sample-ny" class="sample-btn underline hover:text-primary font-medium" type="button">New York</button>
                 <span>·</span>
-                <button id="btn-sample-uk" class="sample-btn underline hover:text-primary font-medium" type="button">UK</button>
+                <button id="btn-sample-uk" class="sample-btn underline hover:text-primary font-medium" type="button">England</button>
               </div>
               <span id="payload-size" class="text-[11.5px] text-on-surface-variant">0.0 KB</span>
             </div>
           </div>
 
+<details class="review-settings"><summary><svg aria-hidden="true" class="cr-icon" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"/></svg>Review options <span id="options-note">Walkthrough included</span><svg aria-hidden="true" class="cr-icon" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
           <label class="flex items-start gap-3 text-sm cursor-pointer">
             <input id="collaborate" type="checkbox" checked class="mt-1 rounded text-primary">
             <span>Build a walkthrough plan with three desks<span class="block text-xs text-on-surface-variant mt-1">GeoGuard gets issue flags. WalkScope gets an inspection priority and amenity counts if available. Each request is yours to approve.</span></span>
@@ -204,26 +266,25 @@
             <input id="include-area" type="checkbox" class="mt-1 rounded text-primary">
             <span>Include live neighborhood checks<span class="block text-xs text-on-surface-variant mt-1">GeoGuard and WalkScope use the selected area and public map services. Leave off for a faster lease review.</span></span>
           </label>
+          </details>
           <p id="check-status" role="status" class="text-sm font-medium text-secondary empty:hidden"></p>
-          <div class="flex items-center gap-4">
-            <button id="btn-run" class="bg-primary-container text-on-primary font-semibold text-sm px-7 py-3 rounded-lg hover:bg-primary transition inline-flex items-center gap-2" type="button">
-              <span>Check My Lease</span>
-              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </button>
-            <span class="text-xs text-on-surface-variant flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[15px] text-surface-tint">lock</span>
-              Review the preview for missed details
-            </span>
+          <div class="editor-actions">
+            <button id="btn-run" type="button"><span>Check My Lease</span></button>
+            <span><svg aria-hidden="true" class="cr-icon" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>You approve what’s shared</span>
           </div>
         </section>
-
-        <!-- Right (5 cols): Calm, open privacy preview (no nested boxes) -->
-        <aside class="lg:col-span-5 lg:border-l lg:border-outline-variant lg:pl-10 space-y-5 pt-1">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold text-primary">Privacy Preview</h2>
-            <span id="scrub-badge" class="text-xs font-medium text-on-surface-variant">Waiting for lease</span>
+        <aside class="privacy">
+          <div class="preview-top"><h2><svg aria-hidden="true" class="cr-icon" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5v6Q4 18 12 22q8-4 8.5-11V5zM8 12l3 3 5-6"/></svg>Privacy preview</h2>
+            <span id="scrub-badge" role="status">Waiting for lease</span>
           </div>
-
+          <div class="empty-preview">
+            <div class="paper-stack" aria-hidden="true">
+              <div class="back-page"></div><div class="front-page"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="seal"><svg aria-hidden="true" class="cr-icon" width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
+            </div>
+            <h3>See what gets shared</h3>
+            <p>Add a lease to preview the copy with detected personal details hidden.</p>
+          </div>
           <div id="injection-warning" class="hidden bg-error-container text-on-error-container rounded-lg px-3.5 py-2.5 text-xs"></div>
 
           <div id="redacted-preview" class="text-[13px] text-on-surface leading-[1.8] whitespace-pre-wrap break-words min-h-[260px] max-h-[380px] overflow-y-auto pr-2"></div>
@@ -233,8 +294,8 @@
 
           <details class="border-t border-outline-variant pt-4">
             <summary class="flex items-center justify-between text-xs font-medium text-on-surface-variant hover:text-primary">
-              <span>More privacy options</span>
-              <span class="material-symbols-outlined text-[16px]">tune</span>
+              <span class="priv-label"><svg aria-hidden="true" class="cr-icon" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"/></svg>Privacy settings</span>
+              <svg aria-hidden="true" class="cr-icon" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="mt-3 space-y-3">
               <div>
@@ -260,21 +321,7 @@
           <p class="text-sm text-on-surface-variant mt-1">Check which exceptions apply before relying on an estimate.</p></div>
           <button id="go-fix" class="bg-primary text-white text-sm font-semibold px-5 py-3 rounded-lg">Review the draft reply</button>
         </div>
-        <details class="rounded-xl bg-primary-fixed/40 px-5 py-4 text-sm">
-          <summary class="cursor-pointer font-semibold text-primary" id="receipt-summary"></summary>
-          <div id="receipt" class="mt-3 space-y-2 text-xs break-words"></div>
-        </details>
-        <section id="handoff" hidden class="rounded-xl border border-outline-variant bg-white p-5">
-          <h3 class="font-serif text-2xl text-primary">Your walkthrough plan</h3>
-          <div id="plan-steps" class="mt-4 grid sm:grid-cols-3 gap-5 text-sm"></div>
-          <details id="model-evidence" class="mt-5 border-t border-outline-variant pt-4 text-sm">
-            <summary class="cursor-pointer font-semibold text-primary">How a live model used the California example</summary>
-            <p class="mt-2 text-on-surface-variant">Recorded test · Llama 3 8B selected California and summarized the three public desks. This example uses fictional data and is separate from your review.</p>
-            <blockquote class="my-3 border-l-2 border-brass pl-4">As a renter, you should ask your landlord about the deposit limit and any exceptions to ensure you understand the terms of your lease. Additionally, you may want to schedule a daylight walkthrough with the landlord and bring a condition checklist to document the property's condition before moving in.</blockquote>
-            <a href="./live-model-run.json" target="_blank" rel="noopener" class="underline">See the test record</a>
-          </details>
-        </section>
-        <!-- Open Typographic Summary Row (hairlines, no heavy boxes) -->
+<!-- Open Typographic Summary Row (hairlines, no heavy boxes) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
           <div>
             <div class="text-xs font-medium text-on-surface-variant mb-1">Lease Law</div>
@@ -290,18 +337,33 @@
           </div>
 
           <div class="lg:border-l lg:border-outline-variant lg:pl-8">
-            <div class="text-xs font-medium text-on-surface-variant mb-1">Air &amp; Quakes</div>
+            <div class="text-xs font-medium text-on-surface-variant mb-1" id="haz-label">Air &amp; Quakes</div>
             <div id="v-haz" class="font-serif text-[32px] leading-tight text-primary">—</div>
             <div id="v-haz-sub" class="text-xs text-on-surface-variant tabular-nums mt-1">—</div>
             <div class="hidden"><span id="v-aqi-ratio"></span><div id="v-aqi-bar"></div></div>
           </div>
 
           <div class="lg:border-l lg:border-outline-variant lg:pl-8">
-            <div class="text-xs font-medium text-on-surface-variant mb-1">Walkability</div>
+            <div class="text-xs font-medium text-on-surface-variant mb-1" id="walk-label">Walkability</div>
             <div id="v-walk" class="font-serif text-[32px] leading-tight text-primary">—</div>
             <div id="v-walk-sub" class="text-xs text-on-surface-variant mt-1">—</div>
           </div>
         </section>
+        <details class="rounded-xl bg-primary-fixed/40 px-5 py-4 text-sm">
+          <summary class="cursor-pointer font-semibold text-primary" id="receipt-summary"></summary>
+          <div id="receipt" class="mt-3 space-y-2 text-xs break-words"></div>
+        </details>
+        <section id="handoff" hidden class="rounded-xl border border-outline-variant bg-white p-5">
+          <h3 class="font-serif text-2xl text-primary">Your walkthrough plan</h3>
+          <div id="plan-steps" class="mt-4 grid sm:grid-cols-3 gap-5 text-sm"></div>
+          <details id="model-evidence" class="mt-5 border-t border-outline-variant pt-4 text-sm">
+            <summary class="cursor-pointer font-semibold text-primary">How a live model used the California example</summary>
+            <p class="mt-2 text-on-surface-variant">Recorded test · Llama 3 8B selected California and summarized the three public desks. This example uses fictional data and is separate from your review.</p>
+            <blockquote class="my-3 border-l-2 border-brass pl-4">As a renter, you should ask your landlord about the deposit limit and any exceptions to ensure you understand the terms of your lease. Additionally, you may want to schedule a daylight walkthrough with the landlord and bring a condition checklist to document the property's condition before moving in.</blockquote>
+            <a href="./live-model-run.json" target="_blank" rel="noopener" class="underline">See the test record</a>
+          </details>
+        </section>
+
 
         <!-- Clean Sub-Navigation for Results (shows ONE clear thing at a time!) -->
         <div class="border-b border-outline-variant flex items-center gap-8 no-print">
@@ -584,14 +646,15 @@
   </footer>
 
   <!-- Clean Consent Modal -->
-  <div class="modal-bg" id="consent-bg" role="dialog" aria-modal="true">
+  <div class="modal-bg" id="consent-bg" aria-labelledby="consent-title" role="dialog" aria-modal="true">
     <div class="bg-white border border-outline-variant rounded-2xl max-w-lg w-full shadow-[0_16px_48px_rgba(21,59,46,0.16)] overflow-hidden">
       <div class="px-6 pt-5 pb-3 border-b border-outline-variant">
-        <h3 id="consent-title" class="text-[17px] font-semibold text-primary">Ask peer desk?</h3>
+        <h3 id="consent-title" class="text-[17px] font-medium text-primary">Ask peer desk?</h3>
         <p id="consent-desc" class="text-xs text-on-surface-variant mt-0.5"></p>
       </div>
       <div class="px-6 py-4 space-y-3">
-        <pre id="consent-payload" class="bg-surface-container-low border border-outline-variant rounded-lg p-3 font-mono text-[11px] max-h-48 overflow-auto"></pre>
+        <div id="consent-view"></div>
+        <details id="wire"><summary>View exact request</summary><div id="wire-action"></div><pre id="consent-payload"></pre></details>
         <div id="consent-blocked" class="bg-error-container text-on-error-container px-3 py-2 rounded-lg text-xs"></div>
       </div>
       <div class="px-6 py-3.5 bg-surface-container-low border-t border-outline-variant flex justify-end gap-2">

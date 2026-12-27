@@ -126,25 +126,51 @@ export class ClearRentApp {
     return new Promise((resolve) => {
       const bg = document.getElementById("consent-bg");
       document.getElementById("consent-title").textContent = ({ plan_inspection: "Let GeoGuard prioritize your inspection?", plan_visit: "Let WalkScope plan the visit?" })[actionName] || `Share with ${peer.name}?`;
-      document.getElementById("consent-desc").textContent = `Origin: ${peer.origin} · Sandboxed iframe + MessageChannel · Action: ${actionName}`;
+      document.getElementById("consent-desc").textContent = peer.origin;
+      document.getElementById("wire").open = false;
+      document.getElementById("wire-action").textContent = actionName;
+      const labels = { jurisdiction: "Jurisdiction", monthly_rent: "Monthly rent", redacted_text: "Redacted lease",
+        entry: "Entry notice", deposit: "Deposit", waiver: "Rights waiver", heat: "Heat", air: "Air quality",
+        seismic: "Seismic activity", priority: "Inspection priority", transit: "Transit stops",
+        grocery: "Grocery stores", area: "Area", lat: "Latitude", lon: "Longitude" };
+      const view = document.getElementById("consent-view");
+      view.replaceChildren();
+      for (const [key, value] of Object.entries(payload)) {
+        const row = document.createElement("div");
+        const name = document.createElement("span");
+        const field = document.createElement("strong");
+        name.textContent = labels[key] || key;
+        if (key === "redacted_text") row.className = "lease-excerpt";
+        const unknown = ["transit", "grocery"].includes(key) && value === -1;
+        field.textContent = unknown ? "Unavailable" : typeof value === "boolean" ? (value ? "Flagged" : "No flag") : String(value);
+        row.append(name, field);
+        view.append(row);
+      }
+      view.scrollTop = 0;
       document.getElementById("consent-payload").textContent = JSON.stringify(payload, null, 2);
       document.getElementById("consent-blocked").textContent =
-        actionName === "plan_visit" ? "Only the priority and amenity counts are shared. A count of −1 means no data was requested or available." :
-        actionName === "plan_inspection" ? "Only yes or no flags are shared. False means no alert was identified, including when area checks were skipped." :
-        `Detected ${blockedCount} private items. Check the payload for any missed details before approving.`;
+        actionName === "plan_visit" ? "Only the priority and amenity counts are shared. Missing counts are marked as unavailable." :
+        actionName === "plan_inspection" ? "Only these flags are shared. Skipped area checks also appear as “No flag”." :
+        `Detected ${blockedCount} private items. Check for missed details before sharing.`;
       const yes = document.getElementById("consent-yes");
       const no = document.getElementById("consent-no");
       const done = (ok) => {
         bg.classList.remove("open");
+        document.querySelectorAll("body > header, body > main, body > footer").forEach(el => el.inert = false);
+        bg.removeEventListener("keydown", dismiss);
         yes.removeEventListener("click", onYes);
         no.removeEventListener("click", onNo);
         resolve(ok);
       };
       const onYes = () => { ClearRentApp.log(`Approved → ${peer.name}`, "Consent", `${peer.origin} (${actionName})`, "consent"); done(true); };
       const onNo = () => { ClearRentApp.log(`Denied → ${peer.name}`, "Blocked", `No bridge call sent to ${peer.origin}`, "blocked"); done(false); };
+      const dismiss = event => { if (event.key === "Escape") onNo(); };
+      bg.addEventListener("keydown", dismiss);
+      document.querySelectorAll("body > header, body > main, body > footer").forEach(el => el.inert = true);
       yes.addEventListener("click", onYes);
       no.addEventListener("click", onNo);
       bg.classList.add("open");
+      no.focus({preventScroll:true});
     });
   }
 
@@ -279,7 +305,7 @@ export class ClearRentApp {
       document.querySelector('[data-res-tab="issues"]').click();
       const section = document.getElementById("results-section");
       section.focus({ preventScroll: true });
-      section.scrollIntoView({ block: "start" });
+      requestAnimationFrame(() => section.scrollIntoView({ block: "start" }));
       return { ok: true, findings: lawResult.findings.map(({ title, severity, citation, sourceUrl }) => ({ title, severity, citation, sourceUrl })), results: body, integrity: ClearRentApp.state.dossier.integrity };
     } catch (err) {
       ClearRentApp.resetReview();
@@ -302,13 +328,14 @@ export class ClearRentApp {
     const badge = document.getElementById("scrub-badge");
     const breakdown = document.getElementById("redaction-breakdown");
     const injWarn = document.getElementById("injection-warning");
+    document.querySelector(".privacy").classList.toggle("has-text", Boolean(ClearRentApp.state.rawLease.trim()));
     if (!ClearRentApp.state.rawLease.trim()) {
-      preview.innerHTML = `<span class="text-on-surface-variant">Paste or upload a lease on the left to see private details hidden in real time.</span>`;
+      preview.replaceChildren();
       if (sz) sz.textContent = "0.0 KB";
       if (breakdown) breakdown.innerHTML = "";
       if (injWarn) injWarn.classList.add("hidden");
       badge.className = "text-xs font-medium text-on-surface-variant";
-      badge.textContent = "Waiting for lease";
+      badge.textContent = "Local only";
       return;
     }
     const scrubbed = ClearRentApp.getScrubbed();
@@ -401,6 +428,17 @@ export class ClearRentApp {
       ? `${walk.band} · ${walk.counts.transit} transit, ${walk.counts.grocery} grocers`
       : walk.reason || "Try again later";
 
+    document.getElementById("haz-label").textContent = haz.skipped ? "Personal details" : "Air & Quakes";
+    document.getElementById("walk-label").textContent = walk.skipped ? "Collaboration" : "Walkability";
+    if (haz.skipped) {
+      document.getElementById("v-haz").textContent = r.scrubbed.totalRedactions + " hidden";
+      document.getElementById("v-haz-sub").textContent = "Redacted in your browser";
+    }
+    if (walk.skipped) {
+      const count = new Set(r.receipt.filter(item => item.status === "Returned").map(item => item.desk)).size;
+      document.getElementById("v-walk").textContent = count + (count === 1 ? " desk" : " desks");
+      document.getElementById("v-walk-sub").textContent = "Responded to your review";
+    }
     document.getElementById("findings-count-chip").textContent = `(${law.findings.length})`;
 
     const fBox = document.getElementById("findings-list");
@@ -917,11 +955,18 @@ export class ClearRentApp {
   };
 
   static bindUI() {
+    document.querySelector('label[for="in-file"]').onkeydown = event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        document.getElementById("in-file").click();
+      }
+    };
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const t = btn.getAttribute("data-tab");
         document.querySelectorAll(".nav-item").forEach((b) => {
           const active = b === btn;
+          b.setAttribute("aria-pressed", String(active));
           b.classList.toggle("font-semibold", active);
           b.classList.toggle("font-medium", !active);
           b.classList.toggle("text-primary", active);
@@ -950,13 +995,19 @@ export class ClearRentApp {
       });
     });
 
-    document.getElementById("include-area").onchange = () => { document.getElementById("in-auto-consent").checked = false; };
+    document.getElementById("include-area").onchange = () => {
+      document.getElementById("in-auto-consent").checked = false;
+      const plan = document.getElementById("collaborate").checked;
+      const area = document.getElementById("include-area").checked;
+      document.getElementById("options-note").textContent = plan && area ? "Walkthrough and area" : plan ? "Walkthrough included" : area ? "Area included" : "Lease only";
+    };
     document.getElementById("collaborate").onchange = document.getElementById("include-area").onchange;
     document.getElementById("demo").onclick = () => {
       if (ClearRentApp.state.rawLease.trim() && !confirm("Replace your current text with the fictional California example?")) return;
       ClearRentApp.loadSample("US-CA", "btn-sample-ca");
       document.getElementById("include-area").checked = false;
       document.getElementById("collaborate").checked = true;
+      document.getElementById("include-area").onchange();
       document.getElementById("in-auto-consent").checked = false;
       ClearRentApp.runFullCheck();
     };
