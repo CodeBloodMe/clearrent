@@ -13,6 +13,7 @@ const questions = new Map([
   ["late-fee-pct","When would the late fee apply, and how is it calculated?"],
   ["building","Can you show which building repairs are complete and provide the latest inspection records?"]
 ]);
+export const issueIds = Object.freeze([...questions.keys()]);
 export function questionsFor(ids) {
   return [...new Set(ids)].filter(id=>questions.has(id)).map(id=>questions.get(id));
 }

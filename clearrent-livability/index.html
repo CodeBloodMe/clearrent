@@ -12,7 +12,7 @@
       <span class="brand-icon" style="width:22px;height:22px;font-size:11px;">W</span>
       <strong>WalkScope Neighborhood Desk</strong>
       <span class="topbar-sep">/</span>
-      <span class="topbar-sub">Public Oracle :8202</span>
+      <span class="topbar-sub">Public neighborhood data</span>
     </div>
     <div style="display:flex; gap:8px;">
       <a class="btn btn-secondary btn-sm" href="agent-manifest.json" target="_blank">manifest</a>
@@ -41,7 +41,16 @@
       <div class="card-head"><h3>WalkScope Agent Runtime</h3><span class="badge badge-neutral" id="assistant-status">Loading…</span></div>
       <div id="agent-app"></div>
     </div>
+    <section class="card" id="renter-brief">
+      <div class="card-head"><h3>Before you visit</h3><span class="badge badge-blue">ClearRent Hub</span></div>
+      <div class="card-body" style="display:grid;gap:14px;line-height:1.6">
+        <p>See what still needs attention after a landlord lowers the deposit. WalkScope uses six public ClearRent actions for this fictional California example. No address or lease is sent.</p>
+        <button type="button" class="btn btn-primary" style="justify-self:start" id="build-brief">Prepare renter brief</button>
+        <div id="brief-result" role="status" style="display:grid;gap:10px;min-width:0;overflow-wrap:anywhere"></div>
+      </div>
+    </section>
   </main>
+  <script type="module" src="renter-brief.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </body>

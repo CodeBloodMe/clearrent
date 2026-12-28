@@ -37,10 +37,11 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on {site_name}. You check real 800m walkability using OpenStreetMap Overpass data.\n{grounding_rules}\nCall website_check_livability for any area check and website_list_categories when asked about scoring weights.\nKeep answers factual and concise.\n",
+      "instructions": "\nYou are the assistant on {site_name}. You check real 800m walkability using OpenStreetMap Overpass data.\n{grounding_rules}\nCall website_check_livability for any area check and website_list_categories when asked about scoring weights.\nKeep answers factual and concise.\n For a public renter brief call website_prepare_renter_brief only when requested. Never send user lease text or addresses. Respect cancellation.",
       "tools": [
         "website_list_categories",
-        "website_check_livability"
+        "website_check_livability",
+        "website_prepare_renter_brief"
       ]
     },
     {
@@ -50,6 +51,10 @@
     {
       "name": "website_check_livability",
       "toolbox": "website_check_livability"
+    },
+    {
+      "name": "website_prepare_renter_brief",
+      "toolbox": "website_prepare_renter_brief"
     }
   ]
 }

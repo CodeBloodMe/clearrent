@@ -45,7 +45,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help renters inspect leases privately and verify neighborhood hazards and walkability across three peer desks.\n{grounding_rules}\nHow to work:\n- Call website_get_workspace_state before answering about the current lease, redactions, or peers.\n- Read walkthrough, inspection and flaggedChecks from the workspace for an existing review. Only use website_run_peer_check if asked to run a new review. Area checks are optional. Explain skipped or unavailable results and label any amounts as estimates.\n- Use website_verify_dossier to verify signature integrity.\n- For statutory tenant-law questions, ask statutebook_tenantlaw.\n- For live air quality, heat, or earthquake checks, ask geoguard_hazards.\n- For 800m walkability and transit checks, ask walkscope_livability.\n{partner_rules}\nAlways clarify that statutory checks are educational and not legal advice. Keep replies concise.\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help renters inspect leases privately and verify neighborhood hazards and walkability across three peer desks.\n{grounding_rules}\nHow to work:\n- Call website_get_workspace_state before answering about the current lease, redactions, or peers.\n- Read walkthrough, inspection and flaggedChecks from the workspace for an existing review. Only use website_run_peer_check if asked to run a new review. Area checks are optional. Explain skipped or unavailable results and label any amounts as estimates.\n- Use website_verify_dossier to verify signature integrity.\n- For statutory tenant-law questions, ask statutebook_tenantlaw.\n- For live air quality, heat, or earthquake checks, ask geoguard_hazards.\n- For 800m walkability and transit checks, ask walkscope_livability.\n{partner_rules}\nAlways clarify that statutory checks are educational and not legal advice. Keep replies concise.\n\nFor public coverage, deposit rules, move-in checklists, fictional comparisons, questions or capability discovery, use the corresponding public read. Never include visitor text in a public read.",
       "tools": [
         "website_get_workspace_state",
         "website_scrub_text",
@@ -53,7 +53,13 @@
         "website_verify_dossier",
         "https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site/statutebook_tenantlaw",
         "https://clearrent-hazards-oaw.satinfable128.chatgpt.site/geoguard_hazards",
-        "https://clearrent-livability-oaw.satinfable128.chatgpt.site/walkscope_livability"
+        "https://clearrent-livability-oaw.satinfable128.chatgpt.site/walkscope_livability",
+        "website_list_supported_jurisdictions",
+        "website_get_deposit_limits",
+        "website_get_renter_checklist",
+        "website_compare_public_examples",
+        "website_get_negotiation_questions",
+        "website_get_agent_capabilities"
       ]
     },
     {
@@ -71,6 +77,30 @@
     {
       "name": "website_verify_dossier",
       "toolbox": "website_verify_dossier"
+    },
+    {
+      "name": "website_list_supported_jurisdictions",
+      "toolbox": "website_list_supported_jurisdictions"
+    },
+    {
+      "name": "website_get_deposit_limits",
+      "toolbox": "website_get_deposit_limits"
+    },
+    {
+      "name": "website_get_renter_checklist",
+      "toolbox": "website_get_renter_checklist"
+    },
+    {
+      "name": "website_compare_public_examples",
+      "toolbox": "website_compare_public_examples"
+    },
+    {
+      "name": "website_get_negotiation_questions",
+      "toolbox": "website_get_negotiation_questions"
+    },
+    {
+      "name": "website_get_agent_capabilities",
+      "toolbox": "website_get_agent_capabilities"
     }
   ]
 }

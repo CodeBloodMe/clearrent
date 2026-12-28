@@ -1,4 +1,30 @@
-# Use the ClearRent law desk from another site
+# Call ClearRent from another agent
+
+Load the [public frame](https://clearrent-hub-oaw.satinfable128.chatgpt.site/bridge/action-bridge.html) with the competition's ActionBridgeClient. The [live consumer](https://clearrent-livability-oaw.satinfable128.chatgpt.site/#renter-brief) is the separately hosted WalkScope agent. Both deployments are maintained by ClearRent. Its prepare_renter_brief tool uses all six public reads after approval. Expand **View calls and results** for the names and combined output.
+
+```js
+import {ActionBridgeClient} from "./runtime/action-transport.js";
+const url="https://clearrent-hub-oaw.satinfable128.chatgpt.site/bridge/action-bridge.html";
+const client=new ActionBridgeClient(url,"ClearRent");
+try {
+  if (!confirm("Compare two public fictional lease examples with ClearRent?")) throw Error("Cancelled");
+  await client.connect(false);
+  const catalog=await client.request("catalog");
+  async function read(name,args={}){
+    if(!catalog.some(a=>a.name===name&&a.effect==="read")) throw Error("Missing read");
+    return client.request("execute",{name,args,requestId:crypto.randomUUID(),slyData:{}});
+  }
+  const draft=await read("compare_public_examples",{before:"original",after:"refundable"});
+  const questions=await read("get_negotiation_questions",{issues:draft.remaining});
+  console.log(questions);
+} finally { client.dispose(); }
+```
+
+Expected output includes the rights-waiver and entry-without-notice questions. Read get_agent_capabilities for supported values. Use only public arguments. A null months value means the ruleset supplies no flat benchmark. Never interpret it as zero. For the current source and exceptions, inspect the supplied citations.
+
+After changing the bundled rules or examples, run `node deploy/public-examples.mjs` and review the regenerated public fixture before publishing.
+
+## Use the ClearRent law desk from another site
 
 [StatuteBook](https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site/agent-manifest.json) exposes three read actions to other origins. Use the [published module](https://clearrent-tenantlaw-oaw.satinfable128.chatgpt.site/bridge/bridge-actions.js) to inspect their schemas. There is no shared session or key. The following browser module assumes your site serves a local copy of the [competition runtime](../clearrent-hub/runtime/). Add the desk origin to your site's peer policy and allow framing it.
 

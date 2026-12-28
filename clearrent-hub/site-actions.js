@@ -1,7 +1,11 @@
+import {BridgeActions} from "./bridge/bridge-actions.js";
 import { ClearRentApp } from "./script.js";
 
 export class SiteActions {
   static registerActions(actions) {
+    BridgeActions.registerActions({register: action => {
+      if (["list_supported_jurisdictions","get_deposit_limits","get_renter_checklist","compare_public_examples","get_negotiation_questions","get_agent_capabilities"].includes(action.name)) actions.register(action);
+    }});
     actions.register({
       name: "get_workspace_state",
       description: "Read the current jurisdiction, reviewed area, monthly rent, lease presence and redaction counts, peer status, and signed dossier status.",

@@ -20,6 +20,21 @@ Select **Try a lower deposit**. The $3,200 reduction still leaves four concerns.
 
 Choose the New York example and check it. Under **NYC building history**, select **Use public example**, then **Check with Mendby**. This separately approved action sends only the building address to [Mendby](https://mendby.pages.dev/). The result comes from a dated snapshot. A positive count adds a repair documentation question. The public example is separate from the fictional rental. [Integration guide and reusable desk example](docs/partner-guide.md).
 
+## Public agent tools
+
+[Run the six-action example on WalkScope](https://clearrent-livability-oaw.satinfable128.chatgpt.site/#renter-brief). Select **Prepare renter brief** and approve the public lookup. The WalkScope tool discovers the [ClearRent bridge](https://clearrent-hub-oaw.satinfable128.chatgpt.site/bridge/agent-manifest.json) in a separate origin, checks available reads, then uses a fictional revision to choose the applicable rules, checklist and remaining questions. No renter input is needed.
+
+| Action | Input | Result |
+|---|---|---|
+| `get_agent_capabilities` | {} | Read catalog with names, descriptions and schemas |
+| `list_supported_jurisdictions` | {} | Twelve codes, currencies and rule digest |
+| `compare_public_examples` | Optional before and after stage names | Deposit change and cleared, new and remaining issues |
+| `get_deposit_limits` | jurisdiction, e.g. US-CA | Benchmark, exceptions, sources and rule digest |
+| `get_renter_checklist` | jurisdiction | Public move-in checklist |
+| `get_negotiation_questions` | Optional issues array | Reviewed landlord questions keyed by issue ID |
+
+Stages are original, lower, refundable and final. Only the fictional California revisions are available. Existing callers can still use get_public_overview, list_desks and list_jurisdictions. The public frame has no workspace actions and accepts no free-form lease or address inputs. See the [consumer code](clearrent-livability/renter-brief.js) and [partner guide](docs/partner-guide.md).
+
 ## Live deployments
 
 Each link opens a separately deployed HTTPS site with its own browser runtime and manifest. All four deployments have the same owner.
@@ -41,10 +56,13 @@ Optional neighborhood checks share a selected area and, when available, coarse c
 
 These JSON endpoints take only a fictional example code. The hub calls the three Workers over HTTPS using the [same review logic](clearrent-hub/lib/review.js) as the interactive browser flow. The browser uses deterministic actions. Instant Q&A works without a key. Optional model-backed chat uses the Open Agentic Web runtime and the visitor's chosen provider.
 
-## Verification · December 27, 2026
+## Verification
 
 | Check | Result | Scope |
 |---|---|---|
+| Live WalkScope tool | 6/6 public calls passed | Approved from the WalkScope page. The hub returned 12 jurisdictions, a fictional $6,400 to $3,200 revision, a checklist and two remaining questions. Cancelling stopped before connecting. |
+| [Rayo checker](https://github.com/akshit9162/rayo/blob/main/bin/check.mjs) | live_for_callers passed | The CLI detected nine shared reads. The daily search ranking updates independently. |
+| [Hub bridge tests](tests/bridge.test.mjs) | 4/4 passed | Public catalog, 12 jurisdictions, 16 draft pairs and rejected inputs |
 | [Core tests](tests/run-tests.mjs) | 69/69 passed | Redaction, clause matching, proofs, drafts and Q&A |
 | [Revision tests](tests/revisions.test.mjs) | 8/8 passed | Negation, comparisons, model text guard, allowed questions and partner responses |
 | [Review tests](tests/review.test.mjs) | 9/9 passed | Consent, data minimization, optional failures and dependent calls |
@@ -73,7 +91,8 @@ Use Node.js 22 or newer. The checked-in application needs no install. Run these 
 
 ~~~powershell
 node tests/run-tests.mjs
-node --test tests/review.test.mjs tests/revisions.test.mjs
+node --test tests/review.test.mjs tests/revisions.test.mjs tests/bridge.test.mjs
+node deploy/public-examples.mjs --check
 node tests/public-sites.mjs
 node serve-clearrent.mjs
 ~~~

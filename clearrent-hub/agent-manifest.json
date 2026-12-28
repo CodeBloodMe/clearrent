@@ -82,7 +82,13 @@
       "get_workspace_state",
       "scrub_text",
       "run_peer_check",
-      "verify_dossier"
+      "verify_dossier",
+      "list_supported_jurisdictions",
+      "get_deposit_limits",
+      "get_renter_checklist",
+      "compare_public_examples",
+      "get_negotiation_questions",
+      "get_agent_capabilities"
     ]
   }
 }

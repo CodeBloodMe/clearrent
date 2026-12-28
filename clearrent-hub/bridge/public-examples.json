@@ -1,0 +1,38 @@
+{
+  "fictional": true,
+  "jurisdiction": "US-CA",
+  "currency": "USD",
+  "rent": 3200,
+  "revisions": {
+    "original": {
+      "deposit": 6400,
+      "issues": [
+        "deposit-cap",
+        "deposit-return",
+        "rights-waiver",
+        "entry-without-notice",
+        "non-refundable-deposit"
+      ]
+    },
+    "lower": {
+      "deposit": 3200,
+      "issues": [
+        "deposit-return",
+        "rights-waiver",
+        "entry-without-notice",
+        "non-refundable-deposit"
+      ]
+    },
+    "refundable": {
+      "deposit": 3200,
+      "issues": [
+        "rights-waiver",
+        "entry-without-notice"
+      ]
+    },
+    "final": {
+      "deposit": 3200,
+      "issues": []
+    }
+  }
+}

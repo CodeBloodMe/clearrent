@@ -18,7 +18,7 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": ["https://clearrent-hub-oaw.satinfable128.chatgpt.site"],
   "peer_policy": { "mode": "closed", "deny_origins": [], "note": "Public read-only oracle; callable by any origin via action bridge." },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -48,6 +48,6 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["list_categories", "check_livability"]
+    "agentTools": ["prepare_renter_brief", "list_categories", "check_livability"]
   }
 }
